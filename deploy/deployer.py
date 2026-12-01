@@ -79,7 +79,11 @@ def _request(url: str, limit: int = 2_000_000) -> bytes:
                 raise DeployError(f"HTTP request failed with status {response.status}")
             data = response.read(limit + 1)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise DeployError("Release download failed") from exc
+        # Only the status or error type: messages can include URLs or host details.
+        reason = getattr(exc, "reason", None)
+        detail = (f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError)
+                  else type(reason if isinstance(reason, Exception) else exc).__name__)
+        raise DeployError(f"Release download failed ({detail})") from exc
     if len(data) > limit:
         raise DeployError("Downloaded data exceeds configured size limit")
     return data
@@ -441,7 +445,7 @@ def _retention_image_inventory() -> tuple[list[dict[str, Any]], list[str]]:
     records: list[dict[str, Any]] = []
     repositories = sorted({repository(component) for component in ("api", "web", "migrator")})
     for image_repository in repositories:
-        ids = _run(["docker", "image", "ls", "--quiet", "--no-trunc", image_repository]).decode().splitlines()
+        ids = _run(["docker", "image", "ls", "--all", "--quiet", "--no-trunc", image_repository]).decode().splitlines()
         for image_id in set(ids):
             if not image_id:
                 continue

@@ -218,6 +218,65 @@ describe('WahooAdapter', () => {
     );
   });
 
+  it('stops looking for a lost schedule once the list reaches old workouts', async () => {
+    const day = 86_400_000;
+    const { adapter, api } = setup(async (_a, method, path) => {
+      if (method === 'GET' && path.includes('/workouts?')) {
+        // Newest first, one workout a day: page 1 already goes back 30 days.
+        const page = Number(/page=(\d+)/.exec(path)?.[1]);
+        if (page > 5) throw new Error('Scanned the whole history');
+        return Array.from({ length: 30 }, (_, index) => ({
+          id: page * 100 + index,
+          starts: new Date(
+            Date.now() - ((page - 1) * 30 + index) * day,
+          ).toISOString(),
+        }));
+      }
+      if (method === 'GET' && path.includes('/plans?')) return [];
+      if (method === 'POST' && path === '/v1/plans') return { id: 21 };
+      if (method === 'POST' && path === '/v1/workouts') return { id: 31 };
+      throw new Error(`Unexpected request ${method} ${path}`);
+    });
+    await expect(
+      adapter.upsertPlannedWorkout({
+        athleteId: 9,
+        workoutId: 12,
+        date: new Date().toISOString().slice(0, 10),
+        normalized: { sport: SPORT_TYPE.CYCLING, steps: [] },
+      }),
+    ).resolves.toEqual({ externalId: '21', scheduleId: '31' });
+    expect(api.makeApiRequest).toHaveBeenCalledTimes(4);
+  });
+
+  it('finds a lost schedule on a later page while the workouts are recent', async () => {
+    const { adapter, api } = setup(async (_a, method, path) => {
+      if (method === 'GET' && path.includes('/workouts?page=1&'))
+        return Array.from({ length: 30 }, (_, index) => ({
+          id: 100 + index,
+          starts: new Date().toISOString(),
+        }));
+      if (method === 'GET' && path.includes('/workouts?page=2&'))
+        return [{ id: 31, workout_token: 'openathlete-9-12' }];
+      if (method === 'GET' && path === '/v1/workouts/31')
+        return { workout_token: 'openathlete-9-12' };
+      if (method === 'GET' && path.includes('/plans?'))
+        return [{ id: 21, external_id: 'openathlete-9-12' }];
+      return { id: path.split('/').pop() };
+    });
+    await adapter.upsertPlannedWorkout({
+      athleteId: 9,
+      workoutId: 12,
+      date: new Date().toISOString().slice(0, 10),
+      normalized: { sport: SPORT_TYPE.CYCLING, steps: [] },
+    });
+    expect(api.makeApiRequest).toHaveBeenCalledWith(
+      account,
+      'PUT',
+      '/v1/workouts/31',
+      expect.any(Object),
+    );
+  });
+
   it('refuses to update or delete completed schedules', async () => {
     const { adapter, api } = setup(async (_a, method, path) => {
       if (method === 'GET' && path === '/v1/workouts/31')
