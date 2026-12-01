@@ -131,6 +131,69 @@ describe('mapWorkoutDtoToWahooPlan', () => {
     ).toThrow(/cannot represent CALORIES duration/);
   });
 
+  it.each([
+    ['POWER', 185, { type: 'watts', low: 1, high: 185 }],
+    ['HEARTRATE', 120, { type: 'hr', low: 30, high: 120 }],
+  ] as const)('maps a %s zone that starts at 0', (type, max, expected) => {
+    const dto = {
+      eventTrainingId: 1,
+      steps: [
+        step(0, {
+          targets: [{ targetType: WORKOUT_TARGET_TYPE.ZONE, targetValue: 16 }],
+        }),
+      ],
+    } as WorkoutDto;
+    const plan = mapWorkoutDtoToWahooPlan(dto, SportType.CYCLING, null, false, {
+      zones: [
+        { trainingZoneId: 16, type, values: [{ min: 0, max, sports: [] }] },
+      ],
+    });
+    expect(plan.intervals[0].targets).toEqual([expected]);
+  });
+
+  it('maps an explicit power range that starts at 0', () => {
+    const dto = {
+      eventTrainingId: 1,
+      steps: [
+        step(0, {
+          targets: [
+            {
+              targetType: WORKOUT_TARGET_TYPE.POWER,
+              targetMin: 0,
+              targetMax: 185,
+            },
+          ],
+        }),
+      ],
+    } as WorkoutDto;
+    expect(
+      mapWorkoutDtoToWahooPlan(dto, SportType.CYCLING, null, false).intervals[0]
+        .targets,
+    ).toEqual([{ type: 'watts', low: 1, high: 185 }]);
+  });
+
+  it('still rejects a zone from 0 to 0', () => {
+    const dto = {
+      eventTrainingId: 1,
+      steps: [
+        step(0, {
+          targets: [{ targetType: WORKOUT_TARGET_TYPE.ZONE, targetValue: 16 }],
+        }),
+      ],
+    } as WorkoutDto;
+    expect(() =>
+      mapWorkoutDtoToWahooPlan(dto, SportType.CYCLING, null, false, {
+        zones: [
+          {
+            trainingZoneId: 16,
+            type: 'POWER',
+            values: [{ min: 0, max: 0, sports: [] }],
+          },
+        ],
+      }),
+    ).toThrow(/cannot represent workout target ZONE/);
+  });
+
   it('rejects unresolved zones instead of silently dropping the target', () => {
     const dto = {
       eventTrainingId: 1,
