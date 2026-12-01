@@ -46,3 +46,11 @@
 2026-12-01 — Stop the Wahoo schedule lookup at workouts older than seven days — the API sorts newest first and cannot filter by token; reading the full history before each first export used up the request quota, so nothing was sent. A lost schedule older than that is no longer recovered.
 
 2026-12-01 — List untagged images in updater retention and log a safe cause for failed downloads — Docker 29 hides digest-only images without `--all`, so old releases were never removed; the generic error hid why scheduled updates failed. Never use `docker image prune` on the server: it can remove rollback images.
+
+2026-12-01 — Let GitHub delete PR head branches automatically after merge — keeps merged `codex/*` branches from accumulating; this authorizes remote head-branch deletion without the manual unique-work check, while local branches and worktrees still need it.
+
+2026-12-01 — Keep the full test suite both on PRs and after merge — skipping post-merge checks would save about 5–6 minutes per release but leave the exact production images without full E2E coverage.
+
+2026-12-01 — Use Wahoo's approved Production app as a public PKCE client with only `user_read workouts_read workouts_write plans_read plans_write`; change `WAHOO_CLIENT_ID` only while holding the updater lock — Production has higher quotas, the integration uses no client secret, and an `.env` change during a deployment triggers a rollback.
+
+2026-12-01 — Check disposable PostgreSQL readiness over TCP in the restore check and migration rehearsal — the image's temporary initialization server only listens on the socket, so socket checks could pass just before it shut down, failing the restore and skipping cleanup. Keep `pgvector/pgvector:pg17` on the server for this check.

@@ -9,8 +9,9 @@ Tourmalet runs the public OpenAthlete fork from `GustaTheCreator/openathlete`. D
 - `main` retains upstream development. Updating the fork from upstream is a
   separate reviewed change; do not merge divergent upstream work just to rename
   the production branch.
-- `codex/*` branches contain work in progress. After integration, remove a source
-  branch only when authorized and after checking that it contains no unique work.
+- `codex/*` branches contain work in progress. GitHub deletes a pull
+  request's head branch automatically after merge. Remove local branches and
+  worktrees only after checking that they contain no unique work.
   Squash merges retain different commit IDs, so verify the merged PR and content
   instead of relying only on `git branch --merged`.
 

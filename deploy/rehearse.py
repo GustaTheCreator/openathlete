@@ -81,9 +81,11 @@ def _migrate(image: str, network: str, database: str) -> None:
 
 
 def _start_database(name: str, network: str, alias: str, created: list[str]) -> None:
+    # Check over TCP: the image's temporary initialization server only uses the
+    # socket, then shuts down.
     _run(["docker", "run", "--detach", "--name", name, "--network", network, "--network-alias", alias,
           "--env", "POSTGRES_USER=oa", "--env", "POSTGRES_PASSWORD=rehearsal-only", "--env", "POSTGRES_DB=oa",
-          "--health-cmd", "pg_isready -U oa -d oa", "--health-interval", "2s", "--health-retries", "30",
+          "--health-cmd", "pg_isready -h 127.0.0.1 -U oa -d oa", "--health-interval", "2s", "--health-retries", "30",
           POSTGRES_IMAGE])
     created.append(name)
     deadline = time.monotonic() + 60

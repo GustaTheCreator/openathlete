@@ -170,6 +170,8 @@ class RestoreCheckTests(unittest.TestCase):
             self.assertIn("--network", start)
             self.assertEqual(start[start.index("--network") + 1], "none")
             self.assertNotIn("--publish", start)
+            # The image's temporary initialization server only listens on the socket.
+            self.assertIn("-h 127.0.0.1", start[start.index("--health-cmd") + 1])
             self.assertTrue(any(command[0][1:3] == ["rm", "--force"] for command in commands))
 
     def test_rejects_bad_migration_tree_and_failed_migrations(self):

@@ -68,6 +68,12 @@ class RehearsalTests(unittest.TestCase):
         self.assertFalse(receipt["migrationTreeChanged"])
         self.assertEqual(receipt["result"], "passed")
 
+    def test_database_health_ignores_the_temporary_initialization_server(self):
+        with patch.object(rehearse, "_run", return_value=b"healthy") as run:
+            rehearse._start_database("database", "network", "alias", [])
+        start = run.call_args_list[0].args[0]
+        self.assertIn("-h 127.0.0.1", start[start.index("--health-cmd") + 1])
+
     def test_json_receipt_contains_no_private_runtime_details(self):
         image = "ghcr.io/gustathecreator/openathlete-api@sha256:" + "a" * 64
         other_image = "ghcr.io/gustathecreator/openathlete-api@sha256:" + "b" * 64

@@ -144,9 +144,11 @@ def verify_backup(path: Path, migration_tree: str, source_archive: Path, source_
     run = docker_runner or _docker
     created = False
     try:
+        # Check over TCP: the image's temporary initialization server only uses the
+        # socket, then shuts down.
         run(["docker", "run", "--detach", "--name", container, "--network", "none",
              "--env", "POSTGRES_USER=oa", "--env", "POSTGRES_PASSWORD=restore-check-only",
-             "--env", "POSTGRES_DB=oa", "--health-cmd", "pg_isready -U oa -d oa",
+             "--env", "POSTGRES_DB=oa", "--health-cmd", "pg_isready -h 127.0.0.1 -U oa -d oa",
              "--health-interval", "2s", "--health-retries", "30", POSTGRES_IMAGE])
         created = True
         import time
