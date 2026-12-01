@@ -567,6 +567,33 @@ class HealthTests(unittest.TestCase):
         health.assert_called_once()
         self.assertTrue(any("WARNING: artifact retention preview" in call.args[0] for call in logger.call_args_list))
 
+    def test_download_failure_reports_a_safe_cause(self):
+        errors = deployer.urllib.error
+        cases = ((errors.HTTPError("https://private.example", 403, "detail", {}, None), "HTTP 403"),
+                 (errors.URLError(ConnectionRefusedError("private.example")), "ConnectionRefusedError"),
+                 (TimeoutError("private.example"), "TimeoutError"))
+        for error, expected in cases:
+            with self.subTest(expected), patch.object(deployer.urllib.request, "urlopen", side_effect=error):
+                with self.assertRaises(deployer.DeployError) as raised:
+                    deployer._request("https://private.example")
+                self.assertEqual(str(raised.exception), f"Release download failed ({expected})")
+
+    def test_retention_inventory_includes_untagged_digest_images(self):
+        image_id = "sha256:" + "a" * 64
+        digest = deployer.repository("api") + "@sha256:" + "b" * 64
+
+        def fake_run(args, **_kwargs):
+            if args[:3] == ["docker", "image", "ls"]:
+                # Docker 29 hides untagged images, including digest pulls, unless --all is given.
+                return f"{image_id}\n".encode() if "--all" in args and args[-1] == deployer.repository("api") else b""
+            if args[:3] == ["docker", "image", "inspect"]:
+                return json.dumps([{"Id": image_id, "RepoDigests": [digest], "RepoTags": [], "Created": "2026"}]).encode()
+            return b""
+
+        with patch.object(deployer, "_run", side_effect=fake_run):
+            records, _used = deployer._retention_image_inventory()
+        self.assertEqual([record["reference"] for record in records], [digest])
+
     def test_migration_duration_uses_only_the_entrypoint_timestamped_pair(self):
         self.assertEqual(deployer._migration_seconds(
             "unrelated private log ignored\n2026-11-17T12:00:01Z Running prisma migrate deploy...\n"

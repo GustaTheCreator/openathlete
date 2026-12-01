@@ -38,6 +38,8 @@ const CYCLING_SPORTS = new Set<SportType>([
   SportType.VIRTUAL_RIDE,
 ]);
 const WAHOO_EPOCH = Date.UTC(2020, 0, 1);
+// Exports start today or later; the margin covers rescheduled workouts.
+const SCHEDULE_LOOKBACK_MS = 7 * 86_400_000;
 const stableToken = (athleteId: number, workoutId: number) =>
   `openathlete-${athleteId}-${workoutId}`;
 
@@ -162,30 +164,6 @@ export class WahooAdapter implements ProviderAdapter {
     };
   }
 
-  private async listAll(
-    account: NonNullable<Awaited<ReturnType<WahooAdapter['findAccount']>>>,
-    collection: 'plans' | 'workouts',
-  ): Promise<WahooRecord[]> {
-    const all: WahooRecord[] = [];
-    for (let page = 1; ; page++) {
-      const result = await this.wahooProviderService.makeApiRequest<
-        WahooListResponse | WahooRecord[]
-      >(account, 'GET', `/v1/${collection}?page=${page}&per_page=30`);
-      const batch = records(result, collection);
-      all.push(...batch);
-      const total = Array.isArray(result)
-        ? undefined
-        : (result.total ?? result.meta?.pagination?.total);
-      if (
-        !batch.length ||
-        (total !== undefined && all.length >= total) ||
-        batch.length < 30
-      )
-        break;
-    }
-    return all;
-  }
-
   private async findPlan(
     account: NonNullable<Awaited<ReturnType<WahooAdapter['findAccount']>>>,
     token: string,
@@ -208,11 +186,28 @@ export class WahooAdapter implements ProviderAdapter {
     account: NonNullable<Awaited<ReturnType<WahooAdapter['findAccount']>>>,
     token: string,
   ): Promise<WahooRecord | null> {
-    return (
-      (await this.listAll(account, 'workouts')).find(
-        (item) => item.workout_token === token,
-      ) ?? null
-    );
+    // Wahoo sorts by starts descending and cannot filter by token. Reading the
+    // whole history would spend the shared quota before anything is exported.
+    const oldest = Date.now() - SCHEDULE_LOOKBACK_MS;
+    let seen = 0;
+    for (let page = 1; ; page++) {
+      const result = await this.wahooProviderService.makeApiRequest<
+        WahooListResponse | WahooRecord[]
+      >(account, 'GET', `/v1/workouts?page=${page}&per_page=30`);
+      const batch = records(result, 'workouts');
+      const match = batch.find((item) => item.workout_token === token);
+      if (match) return match;
+      seen += batch.length;
+      const total = Array.isArray(result)
+        ? undefined
+        : (result.total ?? result.meta?.pagination?.total);
+      if (
+        batch.length < 30 ||
+        (total !== undefined && seen >= total) ||
+        batch.some((item) => Date.parse(String(item.starts)) < oldest)
+      )
+        return null;
+    }
   }
 
   private async summaryExists(

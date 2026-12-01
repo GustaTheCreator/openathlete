@@ -42,3 +42,7 @@
 
 2026-11-24 — Default the OpenAthlete web app to Brazilian Portuguese and dark mode — start new browser and PWA sessions with the requested defaults while honoring saved display choices.
 2026-12-01 — Export target ranges that start at 0 from the lowest supported value — a first zone of 0–185 W means no lower limit; rejecting 0 blocked the whole Wahoo workout and dropped the Suunto target; COROS power ranges below its 10 W minimum become a text note.
+
+2026-12-01 — Stop the Wahoo schedule lookup at workouts older than seven days — the API sorts newest first and cannot filter by token; reading the full history before each first export used up the request quota, so nothing was sent. A lost schedule older than that is no longer recovered.
+
+2026-12-01 — List untagged images in updater retention and log a safe cause for failed downloads — Docker 29 hides digest-only images without `--all`, so old releases were never removed; the generic error hid why scheduled updates failed. Never use `docker image prune` on the server: it can remove rollback images.
