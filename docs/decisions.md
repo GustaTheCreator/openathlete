@@ -41,3 +41,4 @@
 2026-11-23 — Let OpenAthlete localize the web app without browser page translation — translators can replace React-owned text nodes and crash navigation, including in an installed PWA.
 
 2026-11-24 — Default the OpenAthlete web app to Brazilian Portuguese and dark mode — start new browser and PWA sessions with the requested defaults while honoring saved display choices.
+2026-12-01 — Export target ranges that start at 0 from the lowest supported value — a first zone of 0–185 W means no lower limit; rejecting 0 blocked the whole Wahoo workout and dropped the Suunto target; COROS power ranges below its 10 W minimum become a text note.

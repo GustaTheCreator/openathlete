@@ -110,12 +110,19 @@ function formatDistance(meters: number): string {
 
 type Bounds = { min: number; max: number } | { value: number };
 
-/** A positive single value or range, ordered */
+/**
+ * A positive single value or range, ordered. A range from 0 (often the first
+ * zone) has no lower limit: it starts at `floor`, the lowest value accepted
+ */
 function bounds(
   min: number | null,
   max: number | null,
   value: number | null,
+  floor: number,
 ): Bounds | null {
+  if (value === null && min === 0 && max !== null && max > floor) {
+    return { min: floor, max };
+  }
   if (min !== null && max !== null && min > 0 && max > 0) {
     return { min: Math.min(min, max), max: Math.max(min, max) };
   }
@@ -157,7 +164,7 @@ function heartRateTarget(
   max: number | null,
   value: number | null,
 ): MappedTarget {
-  const target = bounds(min, max, value);
+  const target = bounds(min, max, value, 30);
   if (!target) return NO_TARGET;
   const rounded = mapBounds(target, Math.round);
   if (!within(rounded, 30, 250)) return NO_TARGET;
@@ -172,7 +179,7 @@ function powerTarget(
   max: number | null,
   value: number | null,
 ): MappedTarget {
-  const target = bounds(min, max, value);
+  const target = bounds(min, max, value, 1);
   if (!target) return NO_TARGET;
   const rounded = mapBounds(target, Math.round);
   if (!within(rounded, 1, 3000)) return NO_TARGET;
@@ -189,7 +196,7 @@ function speedTarget(
   value: number | null,
   sport: SportType,
 ): MappedTarget {
-  const target = bounds(min, max, value);
+  const target = bounds(min, max, value, 0.2);
   if (!target || !within(target, 0.2, 30)) return NO_TARGET;
   const rounded = mapBounds(target, (speed) => round(speed, 3));
   const asPace = RUNNING_SPORTS.includes(sport) || sport === SportType.SWIMMING;
@@ -274,6 +281,7 @@ export function mapTargetToSuunto(
         target.targetMin ?? null,
         target.targetMax ?? null,
         target.targetValue ?? null,
+        10,
       );
       if (!cadence || !within(cadence, 10, 250)) return NO_TARGET;
       // Suunto counts cadence in Hz
