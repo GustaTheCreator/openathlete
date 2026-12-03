@@ -2,13 +2,17 @@ import { ForbiddenException } from '@nestjs/common';
 
 import {
   SPORT_TYPE,
+  TRAINING_ZONE_TYPE,
   WORKOUT_DURATION_TYPE,
   WORKOUT_STEP_TYPE,
   WORKOUT_TARGET_TYPE,
 } from '@openathlete/shared';
 import type { CreateWorkoutStepDto } from '@openathlete/shared';
 
+import { CorosAdapter } from './adapters/coros.adapter';
+import { GarminAdapter } from './adapters/garmin.adapter';
 import { IntervalsAdapter } from './adapters/intervals.adapter';
+import { SuuntoAdapter } from './adapters/suunto.adapter';
 import { WahooAdapter } from './adapters/wahoo.adapter';
 import { ProviderExportService } from './export.service';
 import { WorkoutExportCheckService } from './workout-export-check.service';
@@ -18,6 +22,15 @@ jest.mock('../core/helpers/activity-file-parser.service', () => ({
 }));
 jest.mock('./providers/wahoo.provider.service', () => ({
   WahooProviderService: class {},
+}));
+jest.mock('./providers/garmin.provider.service', () => ({
+  GarminProviderService: class {},
+}));
+jest.mock('./providers/coros.provider.service', () => ({
+  CorosProviderService: class {},
+}));
+jest.mock('./providers/suunto.provider.service', () => ({
+  SuuntoProviderService: class {},
 }));
 jest.mock('./providers/intervals-oauth.service', () => ({
   IntervalsOAuthService: class {},
@@ -48,8 +61,19 @@ const repeat = (childSteps: CreateWorkoutStepDto[]): CreateWorkoutStepDto => ({
   repeatBlock: { repetitions: 3, childSteps },
 });
 
+/** A check must not reach any provider */
+const untouchable = new Proxy(
+  {},
+  {
+    get: (_, key) => {
+      throw new Error(`provider called: ${String(key)}`);
+    },
+  },
+) as never;
+
 function setup({
   providers = ['INTERVALS_ICU', 'WAHOO'],
+  zones = [] as unknown[],
   allowed = true,
   failures = [] as { provider: string; errorCode: string | null }[],
 } = {}) {
@@ -61,17 +85,19 @@ function setup({
         .mockResolvedValue(providers.map((provider) => ({ provider }))),
     },
     athleteMetric: { findMany: jest.fn().mockResolvedValue([]) },
-    trainingZone: { findMany: jest.fn().mockResolvedValue([]) },
+    trainingZone: { findMany: jest.fn().mockResolvedValue(zones) },
     workout: { findFirst: jest.fn().mockResolvedValue({ workoutId: 12 }) },
     providerWorkoutExport: { findMany: jest.fn().mockResolvedValue(failures) },
   };
+  const db = prisma as never;
   const exportService = new ProviderExportService(
-    prisma as never,
+    db,
+    new GarminAdapter(db, untouchable),
+    new SuuntoAdapter(db, untouchable),
+    new CorosAdapter(db, untouchable),
+    new WahooAdapter(db, untouchable),
+    new IntervalsAdapter(db, untouchable),
     {} as never,
-    {} as never,
-    {} as never,
-    new WahooAdapter(prisma as never, {} as never),
-    new IntervalsAdapter(prisma as never, {} as never),
     {} as never,
   );
   const abilities = {
@@ -105,6 +131,45 @@ describe('WorkoutExportCheckService', () => {
     const result = await setup().check([step()]);
     expect(result.WAHOO).toMatchObject({ status: 'ready', issue: null });
     expect(result.INTERVALS_ICU).toMatchObject({ status: 'ready' });
+  });
+
+  it.each(['GARMIN', 'SUUNTO', 'COROS', 'WAHOO'])(
+    'checks a ride for %s without calling the provider',
+    async (provider) => {
+      const result = await setup({ providers: [provider] }).check([step()]);
+      expect(result[provider]).toMatchObject({ status: 'ready', issue: null });
+    },
+  );
+
+  const zoneStep = () =>
+    step({
+      targets: [{ targetType: WORKOUT_TARGET_TYPE.ZONE, targetValue: 7 }],
+    });
+  const firstZone = {
+    trainingZoneId: 7,
+    type: TRAINING_ZONE_TYPE.POWER,
+    values: [{ min: 0, max: 185, sports: [] }],
+  };
+
+  it.each(['GARMIN', 'SUUNTO', 'COROS', 'WAHOO'])(
+    'accepts a 0-185 W first zone for %s',
+    async (provider) => {
+      const { check } = setup({ providers: [provider], zones: [firstZone] });
+      const result = await check([zoneStep()]);
+      expect(result[provider]).toMatchObject({ status: 'ready', issue: null });
+    },
+  );
+
+  it('reports a zone the athlete does not have', async () => {
+    const result = await setup().check([zoneStep()]);
+    expect(result.WAHOO.status).toBe('rejected');
+  });
+
+  it('keeps the other devices when one check breaks', async () => {
+    const { check, prisma } = setup({ providers: ['GARMIN', 'INTERVALS_ICU'] });
+    prisma.athleteMetric.findMany.mockRejectedValue(new Error('db'));
+    const result = await check([step()]);
+    expect(Object.keys(result)).toEqual(['INTERVALS_ICU']);
   });
 
   it('names the step without a target that Wahoo refuses', async () => {

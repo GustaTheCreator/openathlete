@@ -22,5 +22,9 @@ export function useWorkoutExportCheckQuery(dto: CheckWorkoutExportDto | null) {
     retry: false,
   });
   // A failed check says nothing: it never gets in the way of saving
-  return current && !query.isError ? query.data?.devices : undefined;
+  return {
+    devices: current && !query.isError ? query.data?.devices : undefined,
+    /** The answer is about the steps as they are now, so positions match */
+    upToDate: current === settled && !query.isPlaceholderData,
+  };
 }

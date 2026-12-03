@@ -36,7 +36,7 @@ function TrainingWorkout({
   deviceAthleteId,
   eventId,
 }: WorkoutSectionProps) {
-  const devices = useWorkoutExportCheckQuery(
+  const { devices, upToDate } = useWorkoutExportCheckQuery(
     deviceAthleteId && sportValue && workoutSteps.length > 0
       ? {
           athleteId: deviceAthleteId,
@@ -61,7 +61,7 @@ function TrainingWorkout({
           onChange={setWorkoutSteps}
           sport={sportValue ?? SPORT_TYPE.RUNNING}
           athleteId={athleteId ?? null}
-          warnings={deviceWarnings(devices ?? [])}
+          warnings={upToDate ? deviceWarnings(devices ?? []) : []}
         />
       )}
       {devices && <DeviceCheckPanel devices={devices} />}

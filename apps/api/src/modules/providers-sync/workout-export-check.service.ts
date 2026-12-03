@@ -3,6 +3,7 @@ import { subject } from '@casl/ability';
 import {
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 
@@ -37,6 +38,8 @@ type DeviceProvider = keyof typeof DEVICE_PROVIDERS;
 /** Warns about a workout a device would refuse, while it is still being planned */
 @Injectable()
 export class WorkoutExportCheckService {
+  private readonly logger = new Logger(WorkoutExportCheckService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly abilities: CaslAbilityFactory,
@@ -79,15 +82,22 @@ export class WorkoutExportCheckService {
     const devices: WorkoutExportDevice[] = [];
     for (const account of accounts) {
       const provider = account.provider as DeviceProvider;
-      const result = await this.exportService.checkPlannedWorkout(
-        DEVICE_PROVIDERS[provider],
-        { athleteId, workout, normalized },
-      );
-      devices.push({
-        provider,
-        ...result,
-        lastFailure: failures.get(account.provider) ?? null,
-      });
+      try {
+        const result = await this.exportService.checkPlannedWorkout(
+          DEVICE_PROVIDERS[provider],
+          { athleteId, workout, normalized },
+        );
+        devices.push({
+          provider,
+          ...result,
+          lastFailure: failures.get(account.provider) ?? null,
+        });
+      } catch (error) {
+        // One device's unexpected fault must not blank the others
+        this.logger.warn(
+          `Workout check failed for ${provider}: ${error instanceof Error ? error.name : 'unknown'}`,
+        );
+      }
     }
     return { devices };
   }
