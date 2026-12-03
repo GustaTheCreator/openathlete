@@ -4,6 +4,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ExecutionContext,
   Get,
@@ -48,6 +49,7 @@ import {
   ProviderHistoryPeriod,
   ProviderPreferencesDto,
   getProviderSyncCapabilities,
+  intervalsOAuthTokenResponseSchema,
   isFullImportInProgress,
   providerFullImportRequestSchema,
   providerHistoryPeriodSchema,
@@ -71,6 +73,8 @@ import {
   WahooProviderService,
 } from '../providers';
 import { GarminProviderService } from '../providers/garmin.provider.service';
+import { IntervalsOAuthService } from '../providers/intervals-oauth.service';
+import { IntervalsProviderService } from '../providers/intervals.provider.service';
 import { PolarProviderService } from '../providers/polar.provider.service';
 import {
   StravaProviderService,
@@ -96,11 +100,22 @@ function historyStartDate(endDate: Date, period: ProviderHistoryPeriod): Date {
   return startDate;
 }
 
+function hasIntervalsWriteScope(scopes: string | null): boolean {
+  return new Set((scopes ?? '').split(/[\s,]+/).filter(Boolean)).has(
+    'CALENDAR:WRITE',
+  );
+}
+
 @Injectable()
 export class WahooAuthorizationGuard extends AuthGuard('jwt') {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
-    if (String(request.params.provider).toUpperCase() !== 'WAHOO') return true;
+    if (
+      !['WAHOO', 'INTERVALS_ICU'].includes(
+        String(request.params.provider).toUpperCase(),
+      )
+    )
+      return true;
     return (await super.canActivate(context)) as boolean;
   }
 }
@@ -118,6 +133,8 @@ export class ProviderOAuthController {
     private readonly corosProviderService: CorosProviderService,
     private readonly polarProviderService: PolarProviderService,
     private readonly wahooProviderService: WahooProviderService,
+    private readonly intervalsOAuthService: IntervalsOAuthService,
+    private readonly intervalsProviderService: IntervalsProviderService,
     private readonly prisma: PrismaService,
     @Inject(forwardRef(() => QueueService))
     private readonly queueService: QueueService,
@@ -166,7 +183,7 @@ export class ProviderOAuthController {
   @ApiOperation({
     summary: 'Get OAuth authorization URI for a provider',
     description:
-      'Generates the OAuth authorization URI for connecting a fitness provider account. Supported providers: STRAVA, GARMIN, SUUNTO, COROS, POLAR. Garmin and COROS use the PKCE flow: the response also holds a code verifier that the client stores and sends back during token exchange. The client should redirect the user to the returned URI to initiate the OAuth flow.',
+      'Generates the OAuth authorization URI for connecting a fitness provider account. Garmin, COROS, Wahoo and Intervals.icu use PKCE; Wahoo and Intervals.icu also use a server-side, user-bound state.',
   })
   @ApiParam({
     name: 'provider',
@@ -180,6 +197,13 @@ export class ProviderOAuthController {
     required: false,
     enum: COROS_REGIONS,
     description: 'Region of the COROS account (COROS only)',
+  })
+  @ApiQuery({
+    name: 'intent',
+    required: false,
+    enum: ['workout_export'],
+    description:
+      'Intervals.icu only: binds a planned-workout export consent request to the server-side OAuth state',
   })
   @ApiResponse({
     status: 200,
@@ -196,13 +220,13 @@ export class ProviderOAuthController {
         codeVerifier: {
           type: 'string',
           description:
-            'PKCE code verifier (Garmin, COROS and Wahoo). Store securely and send back during token exchange.',
+            'PKCE code verifier (Garmin, COROS, Wahoo and Intervals.icu). Store securely and send back during token exchange.',
           example: 'abc123def456...',
         },
         state: {
           type: 'string',
           description:
-            'OAuth state returned by Wahoo; send it with the code and codeVerifier during token exchange.',
+            'OAuth state returned by Wahoo and Intervals.icu; send it with the code and codeVerifier during token exchange.',
           example: 'random-state-value',
         },
       },
@@ -223,6 +247,7 @@ export class ProviderOAuthController {
     @Param('provider') provider: string,
     @Query('region') region?: string,
     @JwtUser() user?: AuthUser,
+    @Query('intent') intent?: string,
   ) {
     const providerEnum = provider.toUpperCase() as ConnectorProvider;
     this.assertConfigured(providerEnum);
@@ -255,6 +280,23 @@ export class ProviderOAuthController {
           login.state,
           user.userId,
           login.codeVerifier,
+        );
+        return login;
+      }
+      case ConnectorProvider.INTERVALS_ICU: {
+        if (!user) throw new UnauthorizedException();
+        if (intent && intent !== 'workout_export') {
+          throw new BadRequestException(
+            'Unknown Intervals.icu authorization intent',
+          );
+        }
+        const exportIntent = intent === 'workout_export';
+        const login = this.intervalsOAuthService.getAuthorizationUriWithPKCE();
+        await this.queueService.rememberIntervalsIcuOAuth(
+          login.state,
+          user.userId,
+          login.codeVerifier,
+          exportIntent ? 'workout_export' : 'connect',
         );
         return login;
       }
@@ -307,12 +349,12 @@ export class ProviderOAuthController {
         codeVerifier: {
           type: 'string',
           description:
-            'PKCE code verifier (required for Garmin, COROS and Wahoo; optional for other providers)',
+            'PKCE code verifier (required for Garmin, COROS, Wahoo and Intervals.icu; optional for other providers)',
           example: 'xyz789uvw012...',
         },
         state: {
           type: 'string',
-          description: 'OAuth state (required for Wahoo)',
+          description: 'OAuth state (required for Wahoo and Intervals.icu)',
           example: 'random-state-value',
         },
       },
@@ -333,6 +375,11 @@ export class ProviderOAuthController {
         },
         status: { type: 'string', example: 'active' },
         athleteId: { type: 'number', example: 1 },
+        exportWorkoutsAuthorized: {
+          type: 'boolean',
+          description:
+            'Intervals.icu only: whether CALENDAR:WRITE was granted during the export authorization flow',
+        },
       },
     },
   })
@@ -402,6 +449,57 @@ export class ProviderOAuthController {
         status: account.status,
         athleteId: account.athleteId,
       };
+    }
+
+    if (providerEnum === ConnectorProvider.INTERVALS_ICU) {
+      this.assertConfigured(providerEnum);
+      if (typeof code !== 'string' || !code.trim() || code.length > 4096) {
+        throw new BadRequestException(
+          'A valid OAuth code is required for Intervals.icu',
+        );
+      }
+      if (typeof body.codeVerifier !== 'string' || !body.codeVerifier) {
+        throw new BadRequestException(
+          'codeVerifier is required for Intervals.icu',
+        );
+      }
+      const intent =
+        typeof body.state === 'string'
+          ? await this.queueService.consumeIntervalsIcuOAuth(
+              body.state,
+              user.userId,
+              body.codeVerifier,
+            )
+          : null;
+      if (!intent) {
+        throw new BadRequestException(
+          'Invalid or expired Intervals.icu authorization',
+        );
+      }
+      const account = await this.intervalsOAuthService.connect(
+        code,
+        body.codeVerifier,
+        athlete.athleteId,
+      );
+      const exportWorkoutsAuthorized = hasIntervalsWriteScope(account.scopes);
+      // Show the last week of rides now instead of at the next hourly check
+      void this.intervalsProviderService.syncAccount(account);
+      if (exportWorkoutsAuthorized) {
+        this.emitter.emit(
+          ProviderConnectedEvent.SLUG,
+          new ProviderConnectedEvent(
+            account.athleteId,
+            ConnectorProvider.INTERVALS_ICU,
+          ),
+        );
+      }
+      return intervalsOAuthTokenResponseSchema.parse({
+        providerAccountId: account.providerAccountId,
+        provider: account.provider,
+        status: account.status,
+        athleteId: account.athleteId,
+        exportWorkoutsAuthorized,
+      });
     }
 
     switch (providerEnum) {
@@ -557,6 +655,16 @@ export class ProviderOAuthController {
       };
     }
 
+    if (providerEnum === ConnectorProvider.INTERVALS_ICU) {
+      const remoteRevoked =
+        await this.intervalsOAuthService.disconnect(account);
+      return {
+        success: true,
+        remoteRevoked,
+        message: `Disconnected from ${provider}`,
+      };
+    }
+
     // Update status to revoked instead of deleting
     await this.prisma.providerAccount.update({
       where: {
@@ -691,6 +799,9 @@ export class ProviderOAuthController {
       activityDescriptionAuthorized:
         account.provider === ConnectorProvider.STRAVA &&
         hasStravaWriteScope(account.scopes),
+      exportWorkoutsAuthorized:
+        account.provider === ConnectorProvider.INTERVALS_ICU &&
+        hasIntervalsWriteScope(account.scopes),
       fullImportRequestedAt: account.fullImportRequestedAt,
       fullImportCompletedAt: account.fullImportCompletedAt,
     }));
@@ -807,6 +918,16 @@ export class ProviderOAuthController {
           `Exporting workouts is not available for ${provider}`,
         );
       }
+      if (
+        providerEnum === ConnectorProvider.INTERVALS_ICU &&
+        body.exportWorkoutsEnabled === true &&
+        !hasIntervalsWriteScope(account.scopes)
+      ) {
+        throw new BadRequestException({
+          code: 'INTERVALS_ICU_WRITE_SCOPE_REQUIRED',
+          message: 'Reconnect Intervals.icu to allow planned workout export',
+        });
+      }
       data.exportWorkoutsEnabled = body.exportWorkoutsEnabled;
     }
 
@@ -847,16 +968,34 @@ export class ProviderOAuthController {
       }
     }
 
-    await this.prisma.providerAccount.update({
-      where: {
-        providerAccountId: account.providerAccountId,
-      },
-      data,
-    });
+    if (providerEnum === ConnectorProvider.INTERVALS_ICU) {
+      const result = await this.prisma.providerAccount.updateMany({
+        where: {
+          providerAccountId: account.providerAccountId,
+          athleteId: account.athleteId,
+          status: 'active',
+          ...(body.exportWorkoutsEnabled === true && {
+            scopes: account.scopes,
+          }),
+        },
+        data,
+      });
+      if (result.count !== 1) {
+        throw new ConflictException(
+          'Intervals.icu connection changed; try again',
+        );
+      }
+    } else {
+      await this.prisma.providerAccount.update({
+        where: { providerAccountId: account.providerAccountId },
+        data,
+      });
+    }
 
     if (
       (providerEnum === ConnectorProvider.WAHOO ||
-        providerEnum === ConnectorProvider.GARMIN) &&
+        providerEnum === ConnectorProvider.GARMIN ||
+        providerEnum === ConnectorProvider.INTERVALS_ICU) &&
       body.exportWorkoutsEnabled === true
     ) {
       this.emitter.emit(

@@ -16,8 +16,8 @@ import { PrismaService } from '../prisma/services/prisma.service';
 import { ProviderRateLimitError } from './errors/provider-rate-limit.error';
 import { ProviderExportService } from './export.service';
 
-type ProviderKey = 'garmin' | 'suunto' | 'coros' | 'wahoo';
-type ProviderEnum = 'GARMIN' | 'SUUNTO' | 'COROS' | 'WAHOO';
+type ProviderKey = 'garmin' | 'suunto' | 'coros' | 'wahoo' | 'intervals_icu';
+type ProviderEnum = 'GARMIN' | 'SUUNTO' | 'COROS' | 'WAHOO' | 'INTERVALS_ICU';
 
 function providerEnumToKey(provider: string): ProviderKey | null {
   switch (provider) {
@@ -29,6 +29,8 @@ function providerEnumToKey(provider: string): ProviderKey | null {
       return 'coros';
     case 'WAHOO':
       return 'wahoo';
+    case 'INTERVALS_ICU':
+      return 'intervals_icu';
     default:
       return null;
   }
@@ -44,6 +46,8 @@ function providerKeyToEnum(provider: ProviderKey): ProviderEnum {
       return 'COROS';
     case 'wahoo':
       return 'WAHOO';
+    case 'intervals_icu':
+      return 'INTERVALS_ICU';
   }
 }
 
@@ -79,6 +83,17 @@ export class ProviderExportScheduler {
     await this.syncExportsForWindow(undefined, undefined, undefined, 'WAHOO');
   }
 
+  @Cron('*/30 * * * *', { timeZone: 'UTC' })
+  async syncIntervalsExports(): Promise<void> {
+    if (this.configService.get('ENABLE_ACTIVITY_IMPORT') !== true) return;
+    await this.syncExportsForWindow(
+      undefined,
+      undefined,
+      undefined,
+      'INTERVALS_ICU',
+    );
+  }
+
   // Run daily at 00:10 UTC
   @Cron('10 0 * * *', { timeZone: 'UTC' })
   async syncDailyExports() {
@@ -112,7 +127,7 @@ export class ProviderExportScheduler {
     const providerAccounts = await this.prisma.providerAccount.findMany({
       where: {
         provider: providerFilter ?? {
-          in: ['GARMIN', 'SUUNTO', 'COROS', 'WAHOO'],
+          in: ['GARMIN', 'SUUNTO', 'COROS', 'WAHOO', 'INTERVALS_ICU'],
         },
         status: 'active',
         exportWorkoutsEnabled: true,

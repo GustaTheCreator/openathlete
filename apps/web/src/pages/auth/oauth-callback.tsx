@@ -9,10 +9,12 @@ import {
 } from '@/utils/analytics-events';
 import {
   ENABLE_DESCRIPTION_AFTER_OAUTH_KEY,
+  consumeProviderLogin,
   consumeWahooLogin,
   wahooConnectionQuotaMessage,
 } from '@/utils/oauth';
 import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import posthog from 'posthog-js';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -54,14 +56,21 @@ export function OAuthCallbackPage() {
   const hasInitialized = useRef(false);
   const queryClient = useQueryClient();
   const setOAuthTokenMutation = useSetOAuthTokenMutation({
-    onSuccess: async (_, { provider: connected, scope }) => {
+    onSuccess: async (result, { provider: connected, scope }) => {
       const source = consumeOauthConnectSource();
       const finalProvider = (provider || '').toUpperCase();
       posthog.capture(AnalyticsEvent.provider_connect_completed, {
         provider: finalProvider,
         source,
       });
-      toast.success(m.connected_successfully());
+      if (
+        connected === 'INTERVALS_ICU' &&
+        result?.exportWorkoutsAuthorized === false
+      ) {
+        toast.warning(m.intervals_icu_export_scope_missing());
+      } else {
+        toast.success(m.connected_successfully());
+      }
       if (connected === 'STRAVA' && takeDescriptionIntent()) {
         await enableActivityDescription(scope ?? null);
         await queryClient.invalidateQueries();
@@ -77,7 +86,19 @@ export function OAuthCallbackPage() {
         source,
         error_code: analyticsErrorCodeFromUnknown(error),
       });
-      toast.error(wahooConnectionQuotaMessage(error) ?? error.message);
+      const responseData = isAxiosError(error) ? error.response?.data : null;
+      const errorCode =
+        typeof responseData === 'object' &&
+        responseData !== null &&
+        'code' in responseData &&
+        typeof responseData.code === 'string'
+          ? responseData.code
+          : null;
+      toast.error(
+        errorCode === 'INTERVALS_ICU_ACCOUNT_CHANGED'
+          ? m.intervals_icu_account_changed_disconnect_first()
+          : (wahooConnectionQuotaMessage(error) ?? error.message),
+      );
       nav(getPath(['dashboard', 'settings']));
     },
   });
@@ -96,11 +117,14 @@ export function OAuthCallbackPage() {
       'COROS',
       'POLAR',
       'WAHOO',
+      'INTERVALS_ICU',
     ];
 
     const failInvalid = () => {
       if (finalProvider === 'WAHOO')
         consumeWahooLogin(searchParams.get('state'));
+      if (finalProvider === 'INTERVALS_ICU')
+        consumeProviderLogin('INTERVALS_ICU', searchParams.get('state'));
       // Cancelled on the provider's page: a later connection starts afresh
       takeDescriptionIntent();
       const source = consumeOauthConnectSource();
@@ -124,9 +148,14 @@ export function OAuthCallbackPage() {
     const codeVerifier =
       finalProvider === 'WAHOO'
         ? consumeWahooLogin(searchParams.get('state'))
-        : localStorage.getItem(storageKey);
+        : finalProvider === 'INTERVALS_ICU'
+          ? consumeProviderLogin('INTERVALS_ICU', searchParams.get('state'))
+          : localStorage.getItem(storageKey);
 
-    if (finalProvider === 'WAHOO' && !codeVerifier) {
+    if (
+      (finalProvider === 'WAHOO' || finalProvider === 'INTERVALS_ICU') &&
+      !codeVerifier
+    ) {
       failInvalid();
       toast.error(m.failed_to_initiate_connection());
       nav(getPath(['dashboard', 'settings']));
@@ -156,7 +185,7 @@ export function OAuthCallbackPage() {
       provider: finalProvider as ConnectorProvider,
       code,
       ...(codeVerifier && { codeVerifier }),
-      ...(finalProvider === 'WAHOO' && {
+      ...((finalProvider === 'WAHOO' || finalProvider === 'INTERVALS_ICU') && {
         state: searchParams.get('state') ?? undefined,
       }),
       // Strava lists the scopes the user accepted on the redirect only

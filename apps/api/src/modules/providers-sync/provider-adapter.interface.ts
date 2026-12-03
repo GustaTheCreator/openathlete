@@ -1,6 +1,7 @@
 import type { NormalizedWorkout } from '@openathlete/shared';
 
-export type Provider = 'garmin' | 'suunto' | 'coros' | 'wahoo';
+export type Provider =
+  'garmin' | 'suunto' | 'coros' | 'wahoo' | 'intervals_icu';
 
 export interface UpsertPlannedWorkoutInput {
   athleteId: number;
@@ -18,6 +19,7 @@ export interface UpsertPlannedWorkoutResult {
 
 export interface DeletePlannedWorkoutInput {
   athleteId: number;
+  workoutId?: number;
   externalId?: string | null;
   scheduleId?: string | null;
   date?: string; // YYYY-MM-DD

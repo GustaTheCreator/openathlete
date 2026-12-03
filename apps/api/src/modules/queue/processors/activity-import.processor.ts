@@ -31,6 +31,7 @@ import {
   SuuntoProviderService,
   WahooProviderService,
 } from '../../providers-sync/providers';
+import { IntervalsProviderService } from '../../providers-sync/providers/intervals.provider.service';
 import { ActivityImportJobData, QueueService } from '../queue.service';
 
 const FIRST_ACTIVITIES_REPORTED = 5;
@@ -55,6 +56,8 @@ export class ActivityImportProcessor extends WorkerHost {
     private readonly corosProviderService: CorosProviderService,
     @Inject(forwardRef(() => WahooProviderService))
     private readonly wahooProviderService: WahooProviderService,
+    @Inject(forwardRef(() => IntervalsProviderService))
+    private readonly intervalsProviderService: IntervalsProviderService,
     private readonly queueService: QueueService,
     @Inject(forwardRef(() => ActivityDuplicateService))
     private readonly duplicates: ActivityDuplicateService,
@@ -137,6 +140,8 @@ export class ActivityImportProcessor extends WorkerHost {
         return this.corosProviderService.importActivity(account, activity);
       case ConnectorProvider.WAHOO:
         return this.wahooProviderService.importActivity(account, activity);
+      case ConnectorProvider.INTERVALS_ICU:
+        return this.intervalsProviderService.importActivity(account, activity);
       default:
         throw new Error(
           `Provider ${account.provider} does not support activity import yet`,

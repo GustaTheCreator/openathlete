@@ -9,4 +9,5 @@ export const connectorProviderLabelMap: Record<ConnectorProvider, string> = {
   COROS: 'COROS',
   POLAR: 'Polar',
   WAHOO: 'Wahoo',
+  INTERVALS_ICU: 'Intervals.icu',
 };

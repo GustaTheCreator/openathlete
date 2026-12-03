@@ -14,6 +14,7 @@ import {
   offeredProviders,
 } from '@/components/connectors';
 import { CorosRegionDialog } from '@/components/connectors/coros-region-dialog';
+import { DeviceConnectDialog } from '@/components/connectors/device-connect-dialog';
 import { ImportFitDialog } from '@/components/import-fit-dialog/import-fit-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +40,7 @@ import {
 import { connectorProviderLabelMap } from '@/utils/label-map/core/connector-provider.label-map';
 import {
   openOAuthUrl,
+  rememberProviderLogin,
   rememberWahooLogin,
   wahooConnectionQuotaMessage,
 } from '@/utils/oauth';
@@ -75,6 +77,7 @@ const SUPPORTED_PROVIDERS: ConnectorProvider[] = [
   'POLAR',
   'COROS',
   'WAHOO',
+  'INTERVALS_ICU',
 ];
 
 function formatInputDate(date: Date): string {
@@ -84,6 +87,7 @@ function formatInputDate(date: Date): string {
 export function ConnectorsTab() {
   const posthog = usePostHog();
   const [corosRegionOpen, setCorosRegionOpen] = useState(false);
+  const [deviceDialogOpen, setDeviceDialogOpen] = useState(false);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [providerToDisconnect, setProviderToDisconnect] =
     useState<ConnectorProvider | null>(null);
@@ -129,6 +133,8 @@ export function ConnectorsTab() {
       // Using localStorage instead of sessionStorage to persist across OAuth redirects
       if (provider.toUpperCase() === 'WAHOO') {
         rememberWahooLogin(response);
+      } else if (provider === 'INTERVALS_ICU') {
+        rememberProviderLogin('INTERVALS_ICU', response);
       } else if (response.codeVerifier) {
         const storageKey = `oauth_code_verifier_${provider.toUpperCase()}`;
         localStorage.setItem(storageKey, response.codeVerifier);
@@ -150,7 +156,13 @@ export function ConnectorsTab() {
       posthog?.capture('provider_disconnected', { provider });
       setDisconnectDialogOpen(false);
       if (result.remoteRevoked === false) {
-        toast.warning(m.wahoo_disconnect_remote_pending());
+        toast.warning(
+          provider === 'INTERVALS_ICU'
+            ? m.intervals_icu_disconnect_remote_pending()
+            : m.wahoo_disconnect_remote_pending(),
+        );
+        setDisconnectDialogOpen(false);
+        setProviderToDisconnect(null);
         return;
       }
       toast.success(
@@ -224,6 +236,10 @@ export function ConnectorsTab() {
   };
 
   const handleConnect = (provider: ConnectorProvider) => {
+    if (provider === 'INTERVALS_ICU') {
+      setDeviceDialogOpen(true);
+      return;
+    }
     if (provider === 'COROS') {
       setCorosRegionOpen(true);
       return;
@@ -264,6 +280,18 @@ export function ConnectorsTab() {
     preference: keyof ProviderPreferencesDto,
     value: boolean,
   ) => {
+    const providerDetails = connectedProviders.find(
+      (account) => account.provider === provider,
+    );
+    if (
+      provider === 'INTERVALS_ICU' &&
+      preference === 'exportWorkoutsEnabled' &&
+      value &&
+      !providerDetails?.exportWorkoutsAuthorized
+    ) {
+      getOAuthUriMutation.mutate({ provider, intent: 'workout_export' });
+      return;
+    }
     posthog?.capture(AnalyticsEvent.provider_sync_preference_changed, {
       provider,
       preference,
@@ -352,7 +380,11 @@ export function ConnectorsTab() {
                   key={provider}
                   leading={logo}
                   title={connectorProviderLabelMap[provider]}
-                  description={m.not_connected()}
+                  description={
+                    provider === 'INTERVALS_ICU'
+                      ? m.intervals_devices_description()
+                      : m.not_connected()
+                  }
                 >
                   <Button
                     variant="outline"
@@ -405,6 +437,12 @@ export function ConnectorsTab() {
                   </CollapsibleTrigger>
                 </SettingsRow>
                 <CollapsibleContent className="divide-y border-t bg-muted/30">
+                  {provider === 'INTERVALS_ICU' && (
+                    <SettingsRow
+                      stacked
+                      description={m.intervals_icu_device_link_hint()}
+                    />
+                  )}
                   {preferenceToggles.map((toggle) => {
                     const id = `${provider}-${toggle.key}`;
                     return (
@@ -631,6 +669,14 @@ export function ConnectorsTab() {
 
       {roles?.includes('ATHLETE') && <CalendarFeedSection />}
 
+      <DeviceConnectDialog
+        open={deviceDialogOpen}
+        onOpenChange={setDeviceDialogOpen}
+        onContinue={() => {
+          setDeviceDialogOpen(false);
+          getOAuthUriMutation.mutate({ provider: 'INTERVALS_ICU' });
+        }}
+      />
       <CorosRegionDialog
         open={corosRegionOpen}
         onOpenChange={setCorosRegionOpen}

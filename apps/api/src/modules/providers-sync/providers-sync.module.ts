@@ -9,6 +9,7 @@ import { ActivityDescriptionController } from './activity-description/activity-d
 import { ActivityDescriptionService } from './activity-description/activity-description.service';
 import { CorosAdapter } from './adapters/coros.adapter';
 import { GarminAdapter } from './adapters/garmin.adapter';
+import { IntervalsAdapter } from './adapters/intervals.adapter';
 import { SuuntoAdapter } from './adapters/suunto.adapter';
 import { WahooAdapter } from './adapters/wahoo.adapter';
 import {
@@ -35,6 +36,8 @@ import {
   SuuntoProviderService,
   WahooProviderService,
 } from './providers';
+import { IntervalsOAuthService } from './providers/intervals-oauth.service';
+import { IntervalsProviderService } from './providers/intervals.provider.service';
 import { ProviderExportScheduler } from './scheduler.service';
 
 @Module({
@@ -63,6 +66,7 @@ import { ProviderExportScheduler } from './scheduler.service';
     SuuntoAdapter,
     CorosAdapter,
     WahooAdapter,
+    IntervalsAdapter,
     WahooAuthorizationGuard,
     ProviderExportService,
     ProviderSyncLockService,
@@ -73,6 +77,8 @@ import { ProviderExportScheduler } from './scheduler.service';
     CorosProviderService,
     PolarProviderService,
     WahooProviderService,
+    IntervalsOAuthService,
+    IntervalsProviderService,
     ActivityDescriptionService,
   ],
   exports: [
@@ -85,6 +91,8 @@ import { ProviderExportScheduler } from './scheduler.service';
     CorosProviderService,
     PolarProviderService,
     WahooProviderService,
+    IntervalsOAuthService,
+    IntervalsProviderService,
   ],
 })
 export class ProvidersSyncModule {}

@@ -7,10 +7,10 @@ import { WorkoutSyncListener } from './workout-sync.listener';
 // An ESM package Jest cannot load, pulled in through the export service
 jest.mock('@garmin/fitsdk', () => ({}));
 
-function setup(storedSport: SPORT_TYPE) {
+function setup(storedSport: SPORT_TYPE, provider = 'GARMIN') {
   const prisma = {
     providerAccount: {
-      findMany: jest.fn().mockResolvedValue([{ provider: 'GARMIN' }]),
+      findMany: jest.fn().mockResolvedValue([{ provider }]),
     },
     workout: {
       findUnique: jest
@@ -68,6 +68,25 @@ describe('WorkoutSyncListener', () => {
         provider: 'garmin',
         normalized: expect.objectContaining({ sport: SPORT_TYPE.CYCLING }),
       }),
+    );
+  });
+
+  it('routes planned workout changes to an enabled Intervals.icu account', async () => {
+    const { listener, exportService } = setup(
+      SPORT_TYPE.CYCLING,
+      'INTERVALS_ICU',
+    );
+    await listener.handle(
+      new WorkoutPlannedChangedEvent({
+        eventId: 1,
+        athleteId: 9,
+        workoutId: 7,
+        startDate: new Date(Date.now() + 86400_000),
+        sport: SPORT_TYPE.CYCLING,
+      }),
+    );
+    expect(exportService.upsertPlannedExport).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'intervals_icu' }),
     );
   });
 });

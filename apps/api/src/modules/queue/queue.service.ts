@@ -81,6 +81,13 @@ if login.userId ~= tonumber(ARGV[1]) or login.challenge ~= ARGV[2] then return 0
 redis.call('DEL', KEYS[1])
 return 1`;
 
+const INTERVALS_ICU_OAUTH_CONSUME = `local value = redis.call('GET', KEYS[1])
+if not value then return '' end
+local login = cjson.decode(value)
+if login.userId ~= tonumber(ARGV[1]) or login.challenge ~= ARGV[2] then return '' end
+redis.call('DEL', KEYS[1])
+return login.intent or 'connect'`;
+
 /** Removal of an athlete's activities saved twice, from two sources */
 export interface DuplicateActivitiesJobData {
   athleteId: number;
@@ -186,6 +193,44 @@ export class QueueService {
       createHash('sha256').update(verifier).digest('hex'),
     ]);
     return result === 1;
+  }
+
+  async rememberIntervalsIcuOAuth(
+    state: string,
+    userId: number,
+    verifier: string,
+    intent: 'connect' | 'workout_export' = 'connect',
+  ): Promise<void> {
+    const redis = await this.activityImportQueue.client;
+    const saved = await redis.set(
+      `openathlete:intervals-icu:oauth:${state}`,
+      JSON.stringify({
+        userId,
+        challenge: createHash('sha256').update(verifier).digest('hex'),
+        intent,
+      }),
+      { EX: 600 },
+    );
+    if (!saved) throw new Error('Could not start Intervals.icu authorization');
+  }
+
+  async consumeIntervalsIcuOAuth(
+    state: string,
+    userId: number,
+    verifier: string,
+  ): Promise<'connect' | 'workout_export' | null> {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(state)) return null;
+    const redis = await this.activityImportQueue.client;
+    redis.defineCommand('consumeIntervalsIcuOAuth', {
+      numberOfKeys: 1,
+      lua: INTERVALS_ICU_OAUTH_CONSUME,
+    });
+    const result = await redis.runCommand('consumeIntervalsIcuOAuth', [
+      `openathlete:intervals-icu:oauth:${state}`,
+      userId,
+      createHash('sha256').update(verifier).digest('hex'),
+    ]);
+    return result === 'connect' || result === 'workout_export' ? result : null;
   }
 
   /**

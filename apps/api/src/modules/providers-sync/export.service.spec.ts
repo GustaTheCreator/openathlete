@@ -7,6 +7,7 @@ jest.mock('./adapters', () => ({
   SuuntoAdapter: class {},
   CorosAdapter: class {},
   WahooAdapter: class {},
+  IntervalsAdapter: class {},
 }));
 
 const normalized = {
@@ -61,16 +62,24 @@ function setup(existing: Record<string, unknown> | null) {
       .mockResolvedValue({ externalId: 'wahoo-55', scheduleId: 'wahoo-77' }),
     deletePlannedWorkout: jest.fn(),
   };
+  const intervals = {
+    upsertPlannedWorkout: jest.fn().mockResolvedValue({
+      externalId: 'openathlete-1-3',
+      scheduleId: '12',
+    }),
+    deletePlannedWorkout: jest.fn(),
+  };
   const service = new ProviderExportService(
     prisma as never,
     garmin as never,
     {} as never,
     {} as never,
     wahoo as never,
+    intervals as never,
     exportLock as never,
     analytics as never,
   );
-  return { service, prisma, garmin, wahoo, analytics, exportLock };
+  return { service, prisma, garmin, wahoo, intervals, analytics, exportLock };
 }
 
 const params = {
@@ -192,6 +201,7 @@ function setupConcurrentServices(
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
       lock as never,
     );
   return {
@@ -209,6 +219,37 @@ function setupConcurrentServices(
 }
 
 describe('ProviderExportService.upsertPlannedExport', () => {
+  it('moves an Intervals.icu event by upserting before pruning the old receipt', async () => {
+    const fixture = setup(null);
+    const order: string[] = [];
+    fixture.prisma.providerWorkoutExport.findMany.mockResolvedValue([
+      {
+        providerWorkoutExportId: 4,
+        externalId: 'openathlete-1-3',
+        scheduleId: '11',
+        plannedDate: new Date('2026-10-27T00:00:00.000Z'),
+      },
+    ] as never);
+    fixture.intervals.upsertPlannedWorkout.mockImplementation(async () => {
+      order.push('upsert');
+      return { externalId: 'openathlete-1-3', scheduleId: '12' };
+    });
+    fixture.prisma.providerWorkoutExport.deleteMany.mockImplementation(
+      async () => {
+        order.push('delete-receipt');
+        return { count: 1 };
+      },
+    );
+
+    await fixture.service.upsertPlannedExport({
+      ...params,
+      provider: 'intervals_icu',
+    });
+
+    expect(order).toEqual(['upsert', 'delete-receipt']);
+    expect(fixture.intervals.deletePlannedWorkout).not.toHaveBeenCalled();
+  });
+
   it('serializes concurrent upserts so the second sees the saved external id', async () => {
     const fixture = setupConcurrentServices(createSerialTestLock());
     let finishRemoteCreate!: () => void;

@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/services/prisma.service';
 import {
   CorosAdapter,
   GarminAdapter,
+  IntervalsAdapter,
   SuuntoAdapter,
   WahooAdapter,
 } from './adapters';
@@ -17,8 +18,8 @@ import { mapToCoros, mapToGarmin, mapToSuunto } from './mapping';
 import type { ProviderAdapter } from './provider-adapter.interface';
 import { ProviderSyncLockService } from './provider-sync-lock.service';
 
-type ProviderKey = 'garmin' | 'suunto' | 'coros' | 'wahoo';
-type ProviderEnum = 'GARMIN' | 'SUUNTO' | 'COROS' | 'WAHOO';
+type ProviderKey = 'garmin' | 'suunto' | 'coros' | 'wahoo' | 'intervals_icu';
+type ProviderEnum = 'GARMIN' | 'SUUNTO' | 'COROS' | 'WAHOO' | 'INTERVALS_ICU';
 
 function providerKeyToEnum(provider: ProviderKey): ProviderEnum {
   switch (provider) {
@@ -30,6 +31,8 @@ function providerKeyToEnum(provider: ProviderKey): ProviderEnum {
       return 'COROS';
     case 'wahoo':
       return 'WAHOO';
+    case 'intervals_icu':
+      return 'INTERVALS_ICU';
   }
 }
 
@@ -45,6 +48,7 @@ export class ProviderExportService {
     suuntoAdapter: SuuntoAdapter,
     corosAdapter: CorosAdapter,
     wahooAdapter: WahooAdapter,
+    intervalsAdapter: IntervalsAdapter,
     private readonly exportLock: ProviderSyncLockService,
     @Optional() private readonly analytics?: AnalyticsService,
   ) {
@@ -53,6 +57,7 @@ export class ProviderExportService {
       suunto: suuntoAdapter,
       coros: corosAdapter,
       wahoo: wahooAdapter,
+      intervals_icu: intervalsAdapter,
     } as const;
   }
 
@@ -74,6 +79,8 @@ export class ProviderExportService {
       case 'coros':
         return mapToCoros(date, normalized);
       case 'wahoo':
+        return { date, ...normalized };
+      case 'intervals_icu':
         return { date, ...normalized };
     }
   }
@@ -140,14 +147,16 @@ export class ProviderExportService {
         NOT: { plannedDate: plannedDate },
       },
     });
+    const isIntervals = provider === 'intervals_icu';
 
     // The session moved to another day: remove it from the old one
     for (const stale of staleExports) {
-      if (adapter.deletePlannedWorkout) {
+      if (!isIntervals && adapter.deletePlannedWorkout) {
         try {
           await assertHeld();
           await adapter.deletePlannedWorkout({
             athleteId,
+            workoutId,
             externalId: stale.externalId,
             scheduleId: stale.scheduleId,
             date: stale.plannedDate.toISOString().split('T')[0],
@@ -160,23 +169,14 @@ export class ProviderExportService {
         }
       }
 
-      await assertHeld();
-      await this.prisma.providerWorkoutExport.deleteMany({
-        where: {
-          providerWorkoutExportId: stale.providerWorkoutExportId,
-        },
-      });
-    }
-
-    // A session described in text only has nothing a watch could follow
-    if (
-      normalized.steps.length === 0 ||
-      adapter.canExport?.(normalized) === false
-    ) {
-      this.logger.debug(
-        `Skip export (nothing to send) athlete=${athleteId} provider=${provider} workout=${workoutId} date=${date}`,
-      );
-      return { skipped: true };
+      if (!isIntervals) {
+        await assertHeld();
+        await this.prisma.providerWorkoutExport.deleteMany({
+          where: {
+            providerWorkoutExportId: stale.providerWorkoutExportId,
+          },
+        });
+      }
     }
 
     const key = {
@@ -187,12 +187,40 @@ export class ProviderExportService {
         plannedDate: plannedDate,
       },
     };
-
-    // Unchanged since its last successful export: nothing to send. Checked
-    // before the record is marked pending, which would hide the success
     const existing = await this.prisma.providerWorkoutExport.findUnique({
       where: key,
     });
+
+    // A session described in text only has nothing a watch could follow
+    if (
+      normalized.steps.length === 0 ||
+      adapter.canExport?.(normalized) === false
+    ) {
+      if (isIntervals) {
+        const exportToDelete = staleExports[0] ?? existing;
+        if (exportToDelete && adapter.deletePlannedWorkout) {
+          await assertHeld();
+          await adapter.deletePlannedWorkout({
+            athleteId,
+            workoutId,
+            externalId: exportToDelete.externalId,
+            scheduleId: exportToDelete.scheduleId,
+            date: exportToDelete.plannedDate.toISOString().split('T')[0],
+          });
+        }
+        await assertHeld();
+        await this.prisma.providerWorkoutExport.deleteMany({
+          where: { athleteId, provider: providerEnum, workoutId },
+        });
+      }
+      this.logger.debug(
+        `Skip export (nothing to send) athlete=${athleteId} provider=${provider} workout=${workoutId} date=${date}`,
+      );
+      return { skipped: true };
+    }
+
+    // Unchanged since its last successful export: nothing to send. Checked
+    // before the record is marked pending, which would hide the success
     if (
       existing?.status === 'success' &&
       existing.contentHash === contentHash
@@ -252,12 +280,25 @@ export class ProviderExportService {
           scheduleId: result.scheduleId ?? null,
         },
       });
+      if (isIntervals && staleExports.length) {
+        await assertHeld();
+        await this.prisma.providerWorkoutExport.deleteMany({
+          where: {
+            providerWorkoutExportId: {
+              in: staleExports.map(
+                ({ providerWorkoutExportId }) => providerWorkoutExportId,
+              ),
+            },
+          },
+        });
+      }
       await assertHeld();
-      await this.analytics?.captureForAthlete(
-        athleteId,
-        'workout_sent_to_device',
-        { provider: providerEnum, is_update: Boolean(record.externalId) },
-      );
+      if (!isIntervals)
+        await this.analytics?.captureForAthlete(
+          athleteId,
+          'workout_sent_to_device',
+          { provider: providerEnum, is_update: Boolean(record.externalId) },
+        );
 
       return { skipped: false, externalId: result.externalId };
     } catch (err) {
@@ -302,6 +343,7 @@ export class ProviderExportService {
             await assertHeld();
             await adapter.deletePlannedWorkout({
               athleteId: exp.athleteId,
+              workoutId: exp.workoutId,
               externalId: exp.externalId,
               scheduleId: exp.scheduleId,
               date: exp.plannedDate.toISOString().split('T')[0],

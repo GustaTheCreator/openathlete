@@ -6,6 +6,7 @@ import {
 } from '@/api/provider';
 import { GarminLogo, StravaIcon } from '@/assets/icons';
 import { CorosLogo, PolarLogo, SuuntoLogo } from '@/assets/icons/providers';
+import { DeviceConnectDialog } from '@/components/connectors/device-connect-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -24,6 +25,7 @@ import {
 import { connectorProviderLabelMap } from '@/utils/label-map/core/connector-provider.label-map';
 import {
   openOAuthUrl,
+  rememberProviderLogin,
   rememberWahooLogin,
   wahooConnectionQuotaMessage,
 } from '@/utils/oauth';
@@ -53,6 +55,7 @@ const DEFAULT_SUPPORTED_PROVIDERS: ConnectorProvider[] = [
   'POLAR',
   'COROS',
   'WAHOO',
+  'INTERVALS_ICU',
 ];
 
 export function ConnectorsList({
@@ -63,6 +66,7 @@ export function ConnectorsList({
 }: ConnectorsListProps) {
   const posthog = usePostHog();
   const [corosRegionOpen, setCorosRegionOpen] = useState(false);
+  const [deviceDialogOpen, setDeviceDialogOpen] = useState(false);
   const {
     data: connectedProviders = [],
     isLoading: isLoadingConnectedAccounts,
@@ -87,6 +91,8 @@ export function ConnectorsList({
       // Using localStorage instead of sessionStorage to persist across OAuth redirects
       if (provider.toUpperCase() === 'WAHOO') {
         rememberWahooLogin(response);
+      } else if (provider === 'INTERVALS_ICU') {
+        rememberProviderLogin('INTERVALS_ICU', response);
       } else if (response.codeVerifier) {
         const storageKey = `oauth_code_verifier_${provider.toUpperCase()}`;
         localStorage.setItem(storageKey, response.codeVerifier);
@@ -129,6 +135,10 @@ export function ConnectorsList({
   };
 
   const handleConnect = (provider: ConnectorProvider) => {
+    if (provider === 'INTERVALS_ICU') {
+      setDeviceDialogOpen(true);
+      return;
+    }
     if (provider === 'COROS') {
       setCorosRegionOpen(true);
       return;
@@ -204,7 +214,9 @@ export function ConnectorsList({
                         <CardDescription>
                           {connected
                             ? m.connected_and_syncing()
-                            : m.not_connected()}
+                            : provider === 'INTERVALS_ICU'
+                              ? m.intervals_devices_description()
+                              : m.not_connected()}
                         </CardDescription>
                       </div>
                     </div>
@@ -265,6 +277,14 @@ export function ConnectorsList({
           })
         )}
       </div>
+      <DeviceConnectDialog
+        open={deviceDialogOpen}
+        onOpenChange={setDeviceDialogOpen}
+        onContinue={() => {
+          setDeviceDialogOpen(false);
+          getOAuthUriMutation.mutate({ provider: 'INTERVALS_ICU' });
+        }}
+      />
       <CorosRegionDialog
         open={corosRegionOpen}
         onOpenChange={setCorosRegionOpen}

@@ -10,6 +10,7 @@ import {
   PolarProviderService,
   WahooProviderService,
 } from 'src/modules/providers-sync/providers';
+import { IntervalsOAuthService } from 'src/modules/providers-sync/providers/intervals-oauth.service';
 
 /**
  * Garmin requires partners to delete the user's registration when the user
@@ -25,6 +26,7 @@ export class ProviderDeregistrationListener {
     private readonly garminProviderService: GarminProviderService,
     private readonly polarProviderService: PolarProviderService,
     private readonly wahooProviderService: WahooProviderService,
+    private readonly intervalsOAuthService: IntervalsOAuthService,
   ) {}
 
   @OnEvent(AccountDeletingEvent.SLUG)
@@ -67,6 +69,21 @@ export class ProviderDeregistrationListener {
       await this.wahooProviderService.disconnect(account).catch(() => {
         this.logger.error(
           `Failed to deregister Wahoo account ${account.providerAccountId}; local account deletion will continue`,
+        );
+      });
+    }
+
+    const intervalsAccounts = await this.prisma.providerAccount.findMany({
+      where: {
+        athleteId,
+        provider: ConnectorProvider.INTERVALS_ICU,
+        status: 'active',
+      },
+    });
+    for (const account of intervalsAccounts) {
+      await this.intervalsOAuthService.disconnect(account).catch(() => {
+        this.logger.error(
+          `Failed to deregister Intervals.icu account ${account.providerAccountId}; local account deletion will continue`,
         );
       });
     }
