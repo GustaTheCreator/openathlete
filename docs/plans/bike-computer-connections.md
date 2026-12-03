@@ -1,6 +1,6 @@
 # Plan: Magene, iGPSPORT and Bryton, best effort through Intervals.icu
 
-Status: in progress. Supersedes the 2026-11-21 deferral until a vendor grants
+Status: released in 1.10.0 on 2026-12-03; connector hidden until the gates below clear. Supersedes the 2026-11-21 deferral until a vendor grants
 direct access.
 
 ## Goal
@@ -21,7 +21,7 @@ bike computer by following what the app shows. Limits are stated, not hidden.
 1. Restore the withdrawn prototype on `codex/intervals-device-connections`,
    without the Windows companion. Done.
 
-   Steps 2 to 5 are done; step 6 is in progress.
+   All steps are done.
 2. One consent screen for rides and calendar; import rides right after
    connecting; hourly check; send every cycling workout as `Ride`; honor
    HTTP 429 and `Retry-After`. Verify: API unit tests.
@@ -39,9 +39,10 @@ bike computer by following what the app shows. Limits are stated, not hidden.
   `INTERVALS_ICU_CLIENT_SECRET` go into the server environment. The connector
   stays hidden until then.
 - Before enabling the connector, the server privacy page needs an Intervals.icu
-  paragraph (data categories, purpose, retention). The connect dialog links a
-  privacy policy only when the web build sets `VITE_WEBSITE_URL`, which the
-  production image does not; the athlete guide links the team page instead.
+  paragraph (data categories, purpose, retention). The connect dialog has no
+  privacy link on this deployment: it builds `<VITE_WEBSITE_URL>/privacy-policy`,
+  but the team page is at `/privacidade`, so a code change is needed. The athlete
+  guide already links the team page.
 - Migration review: the release adds one enum value. Rolling the application back
   is safe while the connector is hidden, because no row can use the value.
 - No step has been tested with a real Magene, iGPSPORT or Bryton device.
