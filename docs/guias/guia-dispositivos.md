@@ -8,6 +8,9 @@ A aplicação mostra os nomes em português do Brasil. Se um serviço não apare
 
 ## 1. Qual é o teu equipamento?
 
+> **Ativo hoje em treinos.tourmalet.pt (3 de dezembro de 2026):** Garmin, Wahoo e COROS.
+> Strava, Suunto, Polar e Intervals.icu **ainda não**. Até lá, com Magene, iGPSPORT ou Bryton, [importa o ficheiro](#importar-um-ficheiro).
+
 | Equipamento | Atividades chegam ao OpenAthlete | Treinos planeados chegam ao equipamento | Como ligar |
 | --- | --- | --- | --- |
 | Garmin | Sim | Sim | Conectar **Garmin** |
@@ -18,7 +21,7 @@ A aplicação mostra os nomes em português do Brasil. Se um serviço não apare
 | Strava (qualquer marca que envie para lá) | Sim | Não | Conectar **Strava** |
 | Magene | Sim, só ciclismo | Com um passo manual | [Secção 3](#3-magene) |
 | iGPSPORT | Sim, só ciclismo | Não contes com isso | [Secção 4](#4-igpsport) |
-| Bryton | Pelo Strava ou por ficheiro | Não | [Secção 5](#5-bryton) |
+| Bryton | Por ficheiro (Strava quando estiver ativo) | Não | [Secção 5](#5-bryton) |
 
 Para Garmin, Wahoo, COROS, Suunto, Polar e Strava: toca em **Conectar**, inicia sessão no serviço e aceita as permissões. Para os treinos seguirem para o equipamento, confirma em **Opções de sincronização** que **Exportar treinos** está ligado.
 
@@ -83,7 +86,7 @@ Chegam ao calendário do Intervals.icu, mas há vários relatos de que **não pa
 
 O Bryton não se liga pelo Intervals.icu. Escolhe **uma** destas opções:
 
-**A. Pelo Strava (automático)**
+**A. Pelo Strava (automático, quando o Strava estiver ativo no site)**
 
 1. Na app **Bryton Active**, liga a tua conta Strava.
 2. No OpenAthlete: **Configurações → Conectores → Strava → Conectar**.
