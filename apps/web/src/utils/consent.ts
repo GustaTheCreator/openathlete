@@ -61,8 +61,15 @@ export function useTrackingConsent(): TrackingConsent | null {
   );
 }
 
-/** Privacy policy on the website, when this deployment has one. */
+/** This installation's privacy policy, or else the one on the website. */
 export function privacyPolicyUrl(): string | null {
+  const configured = globalThis.document?.querySelector<HTMLMetaElement>(
+    'meta[name="openathlete-privacy-policy-url"]',
+  )?.content;
+  // Unset leaves a placeholder or a %VITE_…% token, which are not links
+  if (configured && /^(https:\/\/|\/(?!\/))/.test(configured))
+    return configured;
+
   const website = import.meta.env.VITE_WEBSITE_URL as string | undefined;
   return website ? `${website.replace(/\/$/, '')}/privacy-policy` : null;
 }

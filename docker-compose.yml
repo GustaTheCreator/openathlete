@@ -185,6 +185,7 @@ services:
       # Leave empty: the app calls the API through /api. Only set it to serve
       # the API from another address.
       API_PUBLIC_URL: ${API_PUBLIC_URL:-}
+      PRIVACY_POLICY_URL: ${PRIVACY_POLICY_URL:-}
     ports:
       - "${WEB_PORT:-80}:80"
     healthcheck:
