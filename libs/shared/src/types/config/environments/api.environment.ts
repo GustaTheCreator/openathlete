@@ -9,6 +9,20 @@ const PUBLIC_JWT_SECRETS = [
   'dev-jwt-secret-key-change-in-production-min-32-chars-long',
 ];
 
+// Links the web app shows: an HTTPS URL or a path on the same host
+const publicLink = (name: string) =>
+  z
+    .string()
+    .optional()
+    .refine(
+      (value) =>
+        value === undefined ||
+        /^\/(?!\/)[A-Za-z0-9._~/-]*$/.test(value) ||
+        (/^https:\/\/[A-Za-z0-9._~:/?#@!$()*+,;=%-]+$/.test(value) &&
+          z.string().url().safeParse(value).success),
+      `${name} must be an HTTPS URL or a root-relative path`,
+    );
+
 /**
  * Environment variable validation schema for the API application.
  * This schema ensures all required environment variables are present and valid
@@ -101,19 +115,13 @@ export const ApiEnvSchema = z
         'Public URL of the API, where AI agents reach the MCP server and its OAuth endpoints. Defaults to APP_URL/api, as in the Docker Compose setup',
       ),
 
-    SOURCE_CODE_URL: z
-      .string()
-      .optional()
-      .refine(
-        (value) =>
-          value === undefined ||
-          /^\/(?!\/)[A-Za-z0-9._~/-]*$/.test(value) ||
-          (/^https:\/\/[A-Za-z0-9._~:/?#@!$()*+,;=%-]+$/.test(value) &&
-            z.string().url().safeParse(value).success &&
-            value.startsWith('https://')),
-        'SOURCE_CODE_URL must be an HTTPS URL or a root-relative path',
-      )
-      .describe('Source-code URL shown in the web instance footer (optional)'),
+    SOURCE_CODE_URL: publicLink('SOURCE_CODE_URL').describe(
+      'Source-code URL shown in the web instance footer (optional)',
+    ),
+
+    PRIVACY_POLICY_URL: publicLink('PRIVACY_POLICY_URL').describe(
+      'Privacy policy of this installation, linked by the web app (optional)',
+    ),
 
     CORS_ORIGINS: z
       .string()

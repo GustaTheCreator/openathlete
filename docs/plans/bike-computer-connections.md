@@ -33,21 +33,26 @@ bike computer by following what the app shows. Limits are stated, not hidden.
 6. `VERSION` 1.10.0, PR to `tourmalet`, CI, release, server deploy with
    approval of migration `20261121120000_add_intervals_icu_provider`.
 
-## Gates outside the code
+## Todo before enabling the connector
 
-- Intervals.icu must approve the OAuth app; then `INTERVALS_ICU_CLIENT_ID` and
-  `INTERVALS_ICU_CLIENT_SECRET` go into the server environment. The connector
-  stays hidden until then.
-- Before enabling the connector, the server privacy page needs an Intervals.icu
-  paragraph (data categories, purpose, retention). The connect dialog has no
-  privacy link on this deployment: it builds `<VITE_WEBSITE_URL>/privacy-policy`,
-  but the team page is at `/privacidade`, so a code change is needed. The athlete
-  guide already links the team page.
-- Migration review: the release adds one enum value. Rolling the application back
-  is safe while the connector is hidden, because no row can use the value.
-- No step has been tested with a real Magene, iGPSPORT or Bryton device.
-- Intervals.icu publishes new API terms effective 2026-12-31: they require a
-  data-use explanation before consent and a reachable privacy notice.
+The connector stays hidden until the Intervals.icu credentials are set.
+
+- [x] Intervals.icu section on the team privacy page (server only, 2026-12-03).
+- [x] Privacy link in the connect dialog: `PRIVACY_POLICY_URL` (1.10.1).
+- [ ] Intervals.icu approves the OAuth app.
+- [ ] The association, as data controller, reviews the new privacy wording.
+- [ ] Tell athletes, and legal representatives of minors, about the new provider
+  before enabling it, as the privacy notice requires for relevant changes.
+- [ ] Add `INTERVALS_ICU_CLIENT_ID` and `INTERVALS_ICU_CLIENT_SECRET` to the
+  server environment for the `api` service, while holding the updater lock.
+- [ ] Test the live OAuth flow, import and calendar export.
+- [ ] Test with real Magene and iGPSPORT devices; check Bryton through Strava or
+  file upload.
+
+## Migration note
+
+The 1.10.0 migration adds one enum value. Rolling the application back is safe
+while the connector is hidden, because no row can use the value.
 
 ## Not covered
 

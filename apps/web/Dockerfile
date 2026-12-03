@@ -30,6 +30,7 @@ RUN pnpm build
 ARG VITE_API_BASE_URL="__OPENATHLETE_API_BASE_URL__"
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ENV VITE_SOURCE_CODE_URL=__OPENATHLETE_SOURCE_CODE_URL__
+ENV VITE_PRIVACY_POLICY_URL=__OPENATHLETE_PRIVACY_POLICY_URL__
 
 WORKDIR /app/apps/web
 COPY apps/web/ ./
@@ -48,6 +49,7 @@ COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 # Run by the nginx image entrypoint before nginx starts
 COPY --chmod=755 apps/web/docker/40-api-public-url.sh /docker-entrypoint.d/40-api-public-url.sh
 COPY --chmod=755 apps/web/docker/50-source-code-url.sh /docker-entrypoint.d/50-source-code-url.sh
+COPY --chmod=755 apps/web/docker/51-privacy-policy-url.sh /docker-entrypoint.d/51-privacy-policy-url.sh
 
 # Set by the deployment at runtime; the entrypoint updates only index.html.
 ENV SOURCE_CODE_URL=$SOURCE_CODE_URL

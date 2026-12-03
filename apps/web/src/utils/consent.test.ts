@@ -68,6 +68,28 @@ describe('tracking consent', () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
+  it('prefers the privacy policy the installation sets', async () => {
+    const setMeta = (content: string) =>
+      vi.stubGlobal('document', { querySelector: () => ({ content }) });
+    vi.stubEnv('VITE_WEBSITE_URL', 'https://example.org/');
+    const { privacyPolicyUrl } = await load();
+
+    setMeta('https://team.example/privacy/');
+    expect(privacyPolicyUrl()).toBe('https://team.example/privacy/');
+    setMeta('/privacy/');
+    expect(privacyPolicyUrl()).toBe('/privacy/');
+
+    for (const unset of [
+      '__OPENATHLETE_PRIVACY_POLICY_URL__',
+      '%VITE_PRIVACY_POLICY_URL%',
+      '//other.example',
+      '',
+    ]) {
+      setMeta(unset);
+      expect(privacyPolicyUrl()).toBe('https://example.org/privacy-policy');
+    }
+  });
+
   it('asks only when this build has trackers', async () => {
     vi.stubEnv('VITE_PUBLIC_POSTHOG_PROJECT_TOKEN', '');
     vi.stubEnv('VITE_CONTENTSQUARE_TAG_ID', '');

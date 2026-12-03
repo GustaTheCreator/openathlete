@@ -27,6 +27,8 @@ The source-build overlay runs the dedicated migrator before the API, which keeps
 
 The React footer reads the source URL from the page's meta tag. The web container's startup hook sets that tag from optional `SOURCE_CODE_URL`, allowing an unchanged web image to link to the full installed release. Set it to the exact corresponding source tag when deploying a tagged build; the source overlay defaults to this fork's stable branch. The hook changes only `index.html`, never cached JavaScript assets. Native and hosted builds retain their build-time `VITE_SOURCE_CODE_URL` fallback.
 
+Set `PRIVACY_POLICY_URL` on the web service to link your own privacy policy where the app asks for consent or shares data (an HTTPS URL, or a path such as `/privacy/` on the same host). The startup hook writes it into `index.html`. Without it, those links point to `VITE_WEBSITE_URL`/privacy-policy when the build has a website, and are hidden otherwise.
+
 New accounts start as ATHLETE. Before issuing invitations on a fresh instance,
 follow [the initial administrator procedure](ROLE-POLICY.md#first-super-administrator)
 to preview and grant the intended operator ATHLETE + COACH + SUPER_ADMIN by exact
