@@ -4,9 +4,9 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { ConnectorProvider, MetricType } from '@openathlete/database';
 
-import { mapPrismaWorkoutToDto } from 'src/modules/core/mappers/workout.mapper';
-
 import { PrismaService } from '../../prisma/services/prisma.service';
+import { WorkoutExportError } from '../errors/workout-export.error';
+import { loadWorkout } from '../load-workout';
 import { createSuuntoGuideZip } from '../mapping/suunto-guide-zip';
 import type { SuuntoMetrics, SuuntoZone } from '../mapping/suunto-guide.mapper';
 import { mapWorkoutDtoToSuuntoGuide } from '../mapping/suunto-guide.mapper';
@@ -15,6 +15,7 @@ import type {
   SuuntoGuideResponse,
 } from '../mapping/suunto-guide.types';
 import type {
+  CheckWorkoutInput,
   DeletePlannedWorkoutInput,
   ProviderAdapter,
   UpsertPlannedWorkoutInput,
@@ -73,6 +74,39 @@ export class SuuntoAdapter implements ProviderAdapter {
     return zones as SuuntoZone[];
   }
 
+  /** The guide keeps the repeat blocks, as Suunto's RepeatStep */
+  private async buildGuide(
+    input: CheckWorkoutInput,
+    date: string,
+    workoutId: number,
+  ) {
+    const [metrics, zones] = await Promise.all([
+      this.getMetrics(input.athleteId),
+      this.getZones(input.athleteId),
+    ]);
+    const guide = mapWorkoutDtoToSuuntoGuide(
+      input.workout,
+      input.normalized.sport,
+      input.normalized.title ?? null,
+      input.normalized.description ?? null,
+      date,
+      workoutId,
+      { metrics, zones },
+    );
+    if (guide.steps.length === 0) {
+      throw new WorkoutExportError(
+        'empty_workout',
+        'Workout has no steps to send to Suunto',
+      );
+    }
+    return guide;
+  }
+
+  async checkWorkout(input: CheckWorkoutInput): Promise<void> {
+    // Date and id only name the guide, which is not sent
+    await this.buildGuide(input, new Date().toISOString().slice(0, 10), 0);
+  }
+
   async upsertPlannedWorkout(
     input: UpsertPlannedWorkoutInput,
   ): Promise<UpsertPlannedWorkoutResult> {
@@ -88,56 +122,11 @@ export class SuuntoAdapter implements ProviderAdapter {
       throw new Error('No active Suunto account found for athlete');
     }
 
-    // Fetch workout with full structure (including repeat blocks)
-    // This preserves the repeat structure for proper Suunto RepeatStep mapping
-    const workoutRecord = await this.prisma.workout.findUnique({
-      where: { workoutId: input.workoutId },
-      include: {
-        steps: {
-          include: {
-            targets: true,
-            repeatBlock: {
-              include: {
-                childSteps: {
-                  include: {
-                    targets: true,
-                  },
-                  orderBy: { orderIndex: 'asc' },
-                },
-              },
-            },
-          },
-          orderBy: { orderIndex: 'asc' },
-        },
-      },
-    });
-
-    if (!workoutRecord) {
-      throw new Error('Workout not found');
-    }
-
-    const [metrics, zones] = await Promise.all([
-      this.getMetrics(input.athleteId),
-      this.getZones(input.athleteId),
-    ]);
-
-    // Convert to DTO format
-    const workoutDto = mapPrismaWorkoutToDto(workoutRecord);
-
-    // Map workout to Suunto Guide format (preserving repeat structure)
-    const guide = mapWorkoutDtoToSuuntoGuide(
-      workoutDto,
-      input.normalized.sport,
-      input.normalized.title ?? null,
-      input.normalized.description ?? null,
+    const guide = await this.buildGuide(
+      { ...input, workout: await loadWorkout(this.prisma, input.workoutId) },
       input.date,
       input.workoutId,
-      { metrics, zones },
     );
-
-    if (guide.steps.length === 0) {
-      throw new Error('Workout has no steps to send to Suunto');
-    }
 
     const zipBuffer = createSuuntoGuideZip(guide);
     const guideId = await this.suuntoProviderService.makeGuidesApiRequest(

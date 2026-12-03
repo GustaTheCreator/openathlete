@@ -16,6 +16,7 @@ import {
   ProviderOAuthController,
   WahooAuthorizationGuard,
 } from './controllers/provider-oauth.controller';
+import { WorkoutExportController } from './controllers/workout-export.controller';
 import { ProviderExportService } from './export.service';
 import { GarminPersonalClient } from './garmin-personal/garmin-personal-client';
 import {
@@ -39,6 +40,7 @@ import {
 import { IntervalsOAuthService } from './providers/intervals-oauth.service';
 import { IntervalsProviderService } from './providers/intervals.provider.service';
 import { ProviderExportScheduler } from './scheduler.service';
+import { WorkoutExportCheckService } from './workout-export-check.service';
 
 @Module({
   imports: [
@@ -53,6 +55,7 @@ import { ProviderExportScheduler } from './scheduler.service';
     ActivityDescriptionController,
     GarminPersonalController,
     ProviderOAuthController,
+    WorkoutExportController,
   ],
   providers: [
     GarminPersonalClient,
@@ -71,6 +74,7 @@ import { ProviderExportScheduler } from './scheduler.service';
     ProviderExportService,
     ProviderSyncLockService,
     ProviderExportScheduler,
+    WorkoutExportCheckService,
     StravaProviderService,
     GarminProviderService,
     SuuntoProviderService,

@@ -3,9 +3,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConnectorProvider, MetricType } from '@openathlete/database';
 import type { NormalizedWorkout } from '@openathlete/shared';
 
-import { mapPrismaWorkoutToDto } from 'src/modules/core/mappers/workout.mapper';
-
 import { PrismaService } from '../../prisma/services/prisma.service';
+import { WorkoutExportError } from '../errors/workout-export.error';
+import { loadWorkout } from '../load-workout';
 import {
   COROS_SPORT,
   CorosCourse,
@@ -15,6 +15,7 @@ import {
 import { parseIdInPlan } from '../mapping/coros-text.parser';
 import type { SuuntoZone } from '../mapping/suunto-guide.mapper';
 import type {
+  CheckWorkoutInput,
   DeletePlannedWorkoutInput,
   ProviderAdapter,
   UpsertPlannedWorkoutInput,
@@ -69,30 +70,7 @@ export class CorosAdapter implements ProviderAdapter {
     });
   }
 
-  private async buildCourse(
-    input: UpsertPlannedWorkoutInput,
-  ): Promise<CorosCourse> {
-    const workout = await this.prisma.workout.findUnique({
-      where: { workoutId: input.workoutId },
-      include: {
-        steps: {
-          include: {
-            targets: true,
-            repeatBlock: {
-              include: {
-                childSteps: {
-                  include: { targets: true },
-                  orderBy: { orderIndex: 'asc' },
-                },
-              },
-            },
-          },
-          orderBy: { orderIndex: 'asc' },
-        },
-      },
-    });
-    if (!workout) throw new Error('Workout not found');
-
+  private async buildCourse(input: CheckWorkoutInput): Promise<CorosCourse> {
     const [metrics, zones] = await Promise.all([
       this.prisma.athleteMetric.findMany({
         where: { athleteId: input.athleteId, type: { in: REFERENCE_METRICS } },
@@ -111,7 +89,7 @@ export class CorosAdapter implements ProviderAdapter {
     ]);
 
     const course = mapWorkoutToCorosCourse(
-      mapPrismaWorkoutToDto(workout),
+      input.workout,
       input.normalized.sport,
       input.normalized.title ?? null,
       input.normalized.description ?? null,
@@ -122,8 +100,16 @@ export class CorosAdapter implements ProviderAdapter {
         zones: zones as SuuntoZone[],
       },
     );
-    if (!course) throw new Error('Workout has nothing to send to COROS');
+    if (!course)
+      throw new WorkoutExportError(
+        'empty_workout',
+        'Workout has nothing to send to COROS',
+      );
     return course;
+  }
+
+  async checkWorkout(input: CheckWorkoutInput): Promise<void> {
+    await this.buildCourse(input);
   }
 
   /**
@@ -150,7 +136,10 @@ export class CorosAdapter implements ProviderAdapter {
     const account = await this.findAccount(input.athleteId);
     if (!account) throw new Error('No active COROS account found for athlete');
 
-    const course = await this.buildCourse(input);
+    const course = await this.buildCourse({
+      ...input,
+      workout: await loadWorkout(this.prisma, input.workoutId),
+    });
     const date = compact(input.date);
 
     // The id only means something on the date it was given for

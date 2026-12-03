@@ -3,11 +3,14 @@ import axios, { isAxiosError } from 'axios';
 import { Injectable } from '@nestjs/common';
 
 import { ConnectorProvider, SportType } from '@openathlete/database';
+import { exportStepSources } from '@openathlete/shared';
 import type { NormalizedWorkout } from '@openathlete/shared';
 
 import { PrismaService } from '../../prisma/services/prisma.service';
+import { WorkoutExportError } from '../errors/workout-export.error';
 import { mapToIntervalsDescription } from '../mapping/intervals.mapper';
 import type {
+  CheckWorkoutInput,
   DeletePlannedWorkoutInput,
   ProviderAdapter,
   UpsertPlannedWorkoutInput,
@@ -98,6 +101,20 @@ export class IntervalsAdapter implements ProviderAdapter {
       if (limit) throw limit;
       throw new Error(
         `Intervals.icu workout request failed${isAxiosError(error) && error.response?.status ? ` (${error.response.status})` : ''}`,
+      );
+    }
+  }
+
+  async checkWorkout(input: CheckWorkoutInput): Promise<void> {
+    try {
+      mapToIntervalsDescription(input.normalized);
+    } catch (error) {
+      if (!(error instanceof WorkoutExportError) || !error.step) throw error;
+      // The mapper counts expanded repeats; point at the builder's step
+      throw new WorkoutExportError(
+        error.code,
+        error.message,
+        exportStepSources(input.workout.steps ?? [])[error.step.stepIndex],
       );
     }
   }

@@ -1,6 +1,28 @@
 # Plan: catch badly written workouts while planning
 
-Status: proposed, not started. Nothing in this plan has been implemented.
+Status: option A implemented in Tourmalet 1.12.0 (steps 1-6). The sections
+below keep the original analysis; "As built" records where it differs.
+
+## As built
+
+- `POST /workout-export/check` takes the unsaved steps and answers per connected
+  exporting device: `ready`, `rejected` (translated code and step position) or
+  `not_sent`. It calls no provider.
+- Each adapter exposes the same payload build for the check and for the export,
+  so the rules are not duplicated. Only the first fault per device is reported.
+- Warnings are in the session builder
+  (`apps/web/src/components/session-builder/`), update while typing and never
+  block saving. A missing target has a button that opens that step's target
+  editor. Templates are not checked.
+- A failed send of the saved session is shown from the stored error code only;
+  the raw provider message is never returned.
+- Percentage targets need the athlete's threshold on Wahoo (`missing_metric`);
+  Intervals.icu applies its own FTP.
+
+## Known limits
+
+- The Intervals.icu mapper rejects zone targets and ranges starting at 0, which
+  the builder can both produce. The check reports them; the mapper is unchanged.
 
 ## Problem
 

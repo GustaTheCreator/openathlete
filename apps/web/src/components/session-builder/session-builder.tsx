@@ -75,6 +75,8 @@ import {
   locate,
   withoutUids,
 } from './builder-state';
+import { StepWarnings } from './device-check';
+import type { DeviceWarning } from './device-warnings';
 import { type Drop, INDENT, projectDrop } from './drop';
 import { parseLines } from './line-parse';
 import { ProfileChart } from './profile-chart';
@@ -92,6 +94,8 @@ interface SessionBuilderProps {
   sport: SPORT_TYPE;
   /** The session's athlete, whose zones targets use; null for a template */
   athleteId: number | null;
+  /** What connected devices refuse; shown on its step, never blocks */
+  warnings?: DeviceWarning[];
   className?: string;
 }
 
@@ -327,6 +331,7 @@ export function SessionBuilder({
   onChange,
   sport,
   athleteId,
+  warnings = [],
   className,
 }: SessionBuilderProps) {
   const env = useBuilderEnv(sport, athleteId);
@@ -481,6 +486,23 @@ export function SessionBuilder({
       )
       ?.scrollIntoView({ block: 'nearest' });
   }, [state.selected]);
+
+  const warningsOf = (uid: string) =>
+    warnings.filter(({ step: path }) => {
+      if (!path) return false;
+      const top = state.steps[path.stepIndex];
+      const step =
+        path.childIndex === undefined
+          ? top
+          : top?.repeatBlock?.childSteps[path.childIndex];
+      return (step as BuilderStep | undefined)?.uid === uid;
+    });
+  const addTarget = (uid: string) =>
+    root.current
+      ?.querySelector<HTMLButtonElement>(
+        `[data-step-row="${uid}"] [data-step-targets]`,
+      )
+      ?.click();
 
   const zones = env.zonesByType[env.zoneType] ?? [];
   const selectedStep = state.selected
@@ -747,12 +769,18 @@ export function SessionBuilder({
                       return (
                         <Sortable key={row.id} id={row.id} shift={shiftOf(row)}>
                           {(handle) => (
-                            <RepeatHeader
-                              step={row.step}
-                              selected={state.selected === row.id}
-                              dispatch={dispatch}
-                              handleProps={handle}
-                            />
+                            <>
+                              <RepeatHeader
+                                step={row.step}
+                                selected={state.selected === row.id}
+                                dispatch={dispatch}
+                                handleProps={handle}
+                              />
+                              <StepWarnings
+                                warnings={warningsOf(row.id)}
+                                onAddTarget={() => addTarget(row.id)}
+                              />
+                            </>
                           )}
                         </Sortable>
                       );
@@ -779,6 +807,10 @@ export function SessionBuilder({
                                 setEditing(on ? row.id : null);
                                 if (!on) root.current?.focus();
                               }}
+                            />
+                            <StepWarnings
+                              warnings={warningsOf(row.id)}
+                              onAddTarget={() => addTarget(row.id)}
                             />
                           </div>
                         )}

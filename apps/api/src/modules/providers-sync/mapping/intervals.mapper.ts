@@ -8,6 +8,8 @@ import type {
   NormalizedWorkoutStep,
 } from '@openathlete/shared';
 
+import { WorkoutExportError } from '../errors/workout-export.error';
+
 const numberText = (value: number): string =>
   Number.isInteger(value) ? String(value) : String(Number(value.toFixed(3)));
 
@@ -19,12 +21,14 @@ function duration(step: NormalizedWorkoutStep): string {
     !Number.isFinite(value) ||
     value <= 0
   )
-    throw new Error(
+    throw new WorkoutExportError(
+      'missing_duration',
       `Intervals.icu requires a positive duration for step ${step.orderIndex + 1}`,
     );
   if (step.durationType === WORKOUT_DURATION_TYPE.TIME) {
     if (!Number.isInteger(value))
-      throw new Error(
+      throw new WorkoutExportError(
+        'unsupported_duration',
         `Intervals.icu requires whole seconds for step ${step.orderIndex + 1}`,
       );
     const hours = Math.floor(value / 3600);
@@ -33,10 +37,12 @@ function duration(step: NormalizedWorkoutStep): string {
     return `${hours ? `${hours}h` : ''}${minutes ? `${minutes}m` : ''}${seconds || (!hours && !minutes) ? `${seconds}s` : ''}`;
   }
   if (step.durationType === WORKOUT_DURATION_TYPE.DISTANCE)
-    throw new Error(
+    throw new WorkoutExportError(
+      'unsupported_duration',
       `Intervals.icu export currently supports timed steps only (step ${step.orderIndex + 1} is distance-based)`,
     );
-  throw new Error(
+  throw new WorkoutExportError(
+    'unsupported_duration',
     `Intervals.icu cannot represent ${step.durationType} duration on step ${step.orderIndex + 1}`,
   );
 }
@@ -56,7 +62,10 @@ function range(
     low <= 0 ||
     high < low
   )
-    throw new Error('Intervals.icu workout target has no valid positive range');
+    throw new WorkoutExportError(
+      'invalid_target_range',
+      'Intervals.icu workout target has no valid positive range',
+    );
   return [low, high];
 }
 
@@ -77,7 +86,8 @@ function targetText(step: NormalizedWorkoutStep): string[] {
     cadence.length > 1 ||
     targets.length !== primary.length + cadence.length
   )
-    throw new Error(
+    throw new WorkoutExportError(
+      'unsupported_target',
       `Intervals.icu cannot represent targets on step ${step.orderIndex + 1}`,
     );
 
@@ -86,7 +96,8 @@ function targetText(step: NormalizedWorkoutStep): string[] {
     const [low, high] = range(target);
     if (target.targetType === WORKOUT_TARGET_TYPE.POWER) {
       if (target.metricType && target.metricType !== 'FTP_CYCLING')
-        throw new Error(
+        throw new WorkoutExportError(
+          'unsupported_target',
           `Intervals.icu cannot represent power reference ${target.metricType}`,
         );
       const percentage = target.metricType === 'FTP_CYCLING';
@@ -97,7 +108,8 @@ function targetText(step: NormalizedWorkoutStep): string[] {
       );
     } else {
       if (target.metricType !== 'HR_MAX')
-        throw new Error(
+        throw new WorkoutExportError(
+          'absolute_heart_rate',
           'Intervals.icu cannot represent absolute heart-rate targets; use a percentage of HR maximum',
         );
       result.push(
@@ -114,55 +126,76 @@ function targetText(step: NormalizedWorkoutStep): string[] {
   return result;
 }
 
+/** Says which of the flattened steps an error came from */
+function atStep<T>(index: number, map: () => T): T {
+  try {
+    return map();
+  } catch (error) {
+    if (!(error instanceof WorkoutExportError)) throw error;
+    throw new WorkoutExportError(error.code, error.message, {
+      stepIndex: index,
+    });
+  }
+}
+
 /** Convert cycling steps to Intervals.icu's documented workout text syntax. */
 export function mapToIntervalsDescription(workout: NormalizedWorkout): string {
   if (!workout.steps.length)
-    throw new Error('Intervals.icu cannot export an empty workout');
+    throw new WorkoutExportError(
+      'empty_workout',
+      'Intervals.icu cannot export an empty workout',
+    );
   let targetFamily: 'power' | 'heart-rate' | undefined;
   let powerUnit: 'ftp-percent' | 'watts' | undefined;
   return workout.steps
     .slice()
     .sort((a, b) => a.orderIndex - b.orderIndex)
-    .map((step) => {
-      if (step.stepType === WORKOUT_STEP_TYPE.REPEAT)
-        throw new Error(
-          'Intervals.icu export expects repeats to be expanded before mapping',
-        );
-      const stepTargets = targetText(step);
-      const primary = step.targets.find(
-        (target) =>
-          target.targetType === WORKOUT_TARGET_TYPE.POWER ||
-          target.targetType === WORKOUT_TARGET_TYPE.HEARTRATE,
-      );
-      if (primary) {
-        const family =
-          primary.targetType === WORKOUT_TARGET_TYPE.POWER
-            ? 'power'
-            : 'heart-rate';
-        if (targetFamily && targetFamily !== family)
-          throw new Error(
-            'Intervals.icu requires one primary target type per workout',
+    .map((step, index) =>
+      atStep(index, () => {
+        if (step.stepType === WORKOUT_STEP_TYPE.REPEAT)
+          throw new WorkoutExportError(
+            'invalid_repeat',
+            'Intervals.icu export expects repeats to be expanded before mapping',
           );
-        targetFamily = family;
-        if (family === 'power') {
-          const unit =
-            primary.metricType === 'FTP_CYCLING' ? 'ftp-percent' : 'watts';
-          if (powerUnit && powerUnit !== unit)
-            throw new Error(
-              'Intervals.icu requires power targets to use one unit per workout',
-            );
-          powerUnit = unit;
-        }
-      } else if (
-        step.targets.some(
-          (target) => target.targetType === WORKOUT_TARGET_TYPE.CADENCE,
-        )
-      ) {
-        throw new Error(
-          'Intervals.icu requires a power or heart-rate target when cadence is set',
+        const stepTargets = targetText(step);
+        const primary = step.targets.find(
+          (target) =>
+            target.targetType === WORKOUT_TARGET_TYPE.POWER ||
+            target.targetType === WORKOUT_TARGET_TYPE.HEARTRATE,
         );
-      }
-      return `- ${duration(step)}${stepTargets.map((value) => ` ${value}`).join('')}`;
-    })
+        if (primary) {
+          const family =
+            primary.targetType === WORKOUT_TARGET_TYPE.POWER
+              ? 'power'
+              : 'heart-rate';
+          if (targetFamily && targetFamily !== family)
+            throw new WorkoutExportError(
+              'mixed_targets',
+              'Intervals.icu requires one primary target type per workout',
+            );
+          targetFamily = family;
+          if (family === 'power') {
+            const unit =
+              primary.metricType === 'FTP_CYCLING' ? 'ftp-percent' : 'watts';
+            if (powerUnit && powerUnit !== unit)
+              throw new WorkoutExportError(
+                'mixed_targets',
+                'Intervals.icu requires power targets to use one unit per workout',
+              );
+            powerUnit = unit;
+          }
+        } else if (
+          step.targets.some(
+            (target) => target.targetType === WORKOUT_TARGET_TYPE.CADENCE,
+          )
+        ) {
+          throw new WorkoutExportError(
+            'cadence_without_target',
+            'Intervals.icu requires a power or heart-rate target when cadence is set',
+          );
+        }
+        return `- ${duration(step)}${stepTargets.map((value) => ` ${value}`).join('')}`;
+      }),
+    )
     .join('\n');
 }

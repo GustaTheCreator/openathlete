@@ -104,23 +104,21 @@ Partilha o link só com o destinatário: expira ao fim de sete dias e só pode s
 
 **Exemplo de estrutura:** 10 min de aquecimento → 20 min de bloco principal → 10 min de retorno à calma. Ajusta as intensidades ao atleta.
 
-No telemóvel, abre o mesmo calendário e usa a ação de criação do dia. No computador, também podes abrir o menu com o botão direito sobre o dia.
+No telemóvel, usa a ação de criação do dia; no computador, também o botão direito.
 
 ### Fazer o treino chegar ao equipamento
 
 **O atleta liga o conector → ativa a exportação → sincroniza → confirma no equipamento.**
 
-Cada atleta usa a sua conta em **Configurações → Conectores**. Confirma com ele as zonas e os valores usados nos objetivos.
+Cada atleta usa a sua conta em **Configurações → Conectores**. Confirma com ele as zonas e os objetivos.
 
-**Só os treinos de bicicleta vão para os equipamentos.** Corrida, natação, ginásio e os restantes ficam no OpenAthlete.
+**Só os treinos de bicicleta vão para os equipamentos.** Desde a 1.12, o construtor avisa se um deles não aceitar o treino; podes guardar na mesma.
 
-No Wahoo: ciclismo estruturado, de hoje até seis dias depois, com descrição e um objetivo explícito em cada intervalo. A chegada ao equipamento tem de ser confirmada pelo atleta. Outras marcas: [Ligar o teu equipamento](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/docs/guias/guia-dispositivos.md).
+No Wahoo: de hoje até seis dias depois, com descrição e um objetivo em cada intervalo. O atleta confirma a chegada. Outras marcas: [Ligar o teu equipamento](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/docs/guias/guia-dispositivos.md).
 
 ### Rever o realizado
 
-**Abre a atividade → compara com o plano → lê o RPE e o comentário → ajusta.**
-
-RPE é o esforço sentido pelo atleta, de 0 a 10.
+**Abre a atividade → compara com o plano → lê o RPE (esforço sentido, 0 a 10) e o comentário → ajusta.**
 
 Se a atividade não estiver associada ao treino: **abre a sessão → Atividade vinculada → escolhe a atividade correta**.
 
