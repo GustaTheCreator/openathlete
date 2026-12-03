@@ -13,15 +13,17 @@ A aplicação mostra os nomes em português do Brasil. Se um serviço não apare
 
 | Equipamento | Atividades chegam ao OpenAthlete | Treinos planeados chegam ao equipamento | Como ligar |
 | --- | --- | --- | --- |
-| Garmin | Sim | Sim | Conectar **Garmin** |
+| Garmin | Sim | Sim, só ciclismo | Conectar **Garmin** |
 | Wahoo | Sim | Sim, só ciclismo | Conectar **Wahoo** |
-| COROS | Sim | Sim, só corrida, trail e ciclismo | Conectar **COROS** |
-| Suunto | Sim | Sim | Conectar **Suunto** |
+| COROS | Sim | Sim, só ciclismo | Conectar **COROS** |
+| Suunto | Sim | Sim, só ciclismo | Conectar **Suunto** |
 | Polar | Sim | Não | Conectar **Polar** |
 | Strava (qualquer marca que envie para lá) | Sim | Não | Conectar **Strava** |
 | Magene | Sim, só ciclismo | Com um passo manual | [Secção 3](#3-magene) |
 | iGPSPORT | Sim, só ciclismo | Não contes com isso | [Secção 4](#4-igpsport) |
 | Bryton | Por ficheiro (Strava quando estiver ativo) | Não | [Secção 5](#5-bryton) |
+
+**Só os treinos de bicicleta vão para os equipamentos.** Corrida, natação, ginásio e os restantes ficam no OpenAthlete.
 
 Para Garmin, Wahoo, COROS, Suunto, Polar e Strava: toca em **Conectar**, inicia sessão no serviço e aceita as permissões. Para os treinos seguirem para o equipamento, confirma em **Opções de sincronização** que **Exportar treinos** está ligado.
 

@@ -64,3 +64,5 @@
 2026-12-03 — Force patched `tar` 8 under `@capacitor/cli` (which asks for 7) and keep `activesupport` on 7.2 — no Capacitor release takes tar 8 yet, and `cocoapods-core` requires activesupport below 8.
 
 2026-12-03 — Force `websocket-driver` 0.8 under `faye-websocket` (which declares an older range) in Tourmalet 1.10.3 — only 0.8 releases carry the security fixes; it arrives through the Firebase Realtime Database package, which the app does not import.
+
+2026-12-03 — Send only cycling sessions (the shared `isCyclingSport` list; each provider may accept fewer) to devices, for every provider and every installation of this fork; other sports stay in OpenAthlete, and a copy already sent is removed when a session changes to another sport — the team wants nothing but bike sessions on athletes' devices. Activity import is unchanged.

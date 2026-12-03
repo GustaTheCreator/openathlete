@@ -76,6 +76,8 @@ Se vais seguir o treino no relógio ou ciclocomputador:
 
 No Wahoo, os treinos estruturados de ciclismo podem ser enviados de hoje até seis dias depois. Um treino mais distante pode ainda não aparecer.
 
+**Só os treinos de bicicleta vão para os equipamentos.** Corrida, natação, ginásio e os restantes ficam no OpenAthlete.
+
 Ver o treino no OpenAthlete não garante que já chegou ao equipamento.
 
 ### Confirmar os dados do perfil
@@ -132,4 +134,4 @@ Indica o dia e o treino. Se houver dor ou uma dificuldade, descreve-a claramente
 
 Nunca partilhes palavras-passe, chaves de integração ou ligações privadas de convite.
 
-**Base:** Tourmalet 1.8.0; equipamentos revistos na 1.10. As opções dependem dos serviços configurados pela equipa. [Primeiros passos](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/apps/docs/content/docs/getting-started/first-steps.mdx) · [Ligação de atividades](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/apps/docs/content/docs/guides/link-activity-suggestions.mdx)
+**Base:** Tourmalet 1.8.0; equipamentos revistos na 1.11. As opções dependem dos serviços configurados pela equipa. [Primeiros passos](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/apps/docs/content/docs/getting-started/first-steps.mdx) · [Ligação de atividades](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/apps/docs/content/docs/guides/link-activity-suggestions.mdx)
