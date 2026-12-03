@@ -136,4 +136,4 @@ Para reutilizar uma semana: **menu … da semana → copiar → semana de destin
 
 Usa a conversa para combinar alterações. Nunca peças palavras-passe ou chaves de integração.
 
-**Base:** Tourmalet 1.8.0; equipamentos revistos na 1.10. As opções dependem dos serviços configurados pela equipa. [Papéis e convites](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/ROLE-POLICY.md) · [Requisitos Wahoo](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/SELFHOSTING-SOURCE.md#wahoo-workout-requirements)
+**Base:** Tourmalet 1.8.0; equipamentos revistos na 1.11. As opções dependem dos serviços configurados pela equipa. [Papéis e convites](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/ROLE-POLICY.md) · [Requisitos Wahoo](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/SELFHOSTING-SOURCE.md#wahoo-workout-requirements)
