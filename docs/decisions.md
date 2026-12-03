@@ -62,3 +62,5 @@
 2026-12-03 — Let an installation set its privacy link with the runtime `PRIVACY_POLICY_URL` on the web service, injected into `index.html` like the source link — released web images are shared and cannot carry a deployment’s website URL.
 
 2026-12-03 — Force patched `tar` 8 under `@capacitor/cli` (which asks for 7) and keep `activesupport` on 7.2 — no Capacitor release takes tar 8 yet, and `cocoapods-core` requires activesupport below 8.
+
+2026-12-03 — Force `websocket-driver` 0.8 under `faye-websocket` (which declares an older range) in Tourmalet 1.10.3 — only 0.8 releases carry the security fixes; it arrives through the Firebase Realtime Database package, which the app does not import.
