@@ -14,4 +14,5 @@ export type {
   WorkoutTextZone,
 } from './types';
 export type { WorkoutTextLocale } from './vocabulary';
+export { isCyclingSport } from './vocabulary';
 export { inferTopLevelType } from './infer';

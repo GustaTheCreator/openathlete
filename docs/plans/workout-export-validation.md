@@ -9,6 +9,9 @@ device provider. The exporter rejects what it cannot express, and the coach
 finds out late or not at all. The real Wahoo case: a first zone of 0-185 W
 blocked the whole workout (fixed in #16, see `docs/decisions.md`, 2026-12-01).
 
+Since 1.11.0 only cycling workouts are sent to devices. A workout of any other
+sport is not an error: the validation should say it stays in OpenAthlete.
+
 ## What the Wahoo mapper rejects
 
 Source: `apps/api/src/modules/providers-sync/mapping/wahoo-plan.mapper.ts`.

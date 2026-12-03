@@ -26,6 +26,9 @@ application. The code and persisted data are retained for possible future use.
 
 ## End-user guides
 
+Since 1.11.0 only cycling sessions are exported to device providers; other
+sports stay in OpenAthlete. Activity import is unchanged.
+
 Portuguese coach and athlete guides are available in `docs/guias/guia-treinador.md` and `docs/guias/guia-atleta.md`, with three-page PDF counterparts in `output/pdf/`. At the user's request, they use short instructions, arrow flows and tables, with browser-only computer access and web app installation on Android/iOS. They cover authorized coach invitations and athlete associations, planning, activity sync and feedback. `guia-dispositivos.md` covers device connections. Sources were checked against local 1.8.0 documentation and prior project context; the public login page responded successfully. PDF text and all six page layouts were checked; physical phone installation and real-device sync were not repeated. Device and connector text was revised on 2026-12-03.
 
 ## Workflow follow-up

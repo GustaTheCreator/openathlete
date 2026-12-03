@@ -112,6 +112,8 @@ No telemóvel, abre o mesmo calendário e usa a ação de criação do dia. No c
 
 Cada atleta usa a sua conta em **Configurações → Conectores**. Confirma com ele as zonas e os valores usados nos objetivos.
 
+**Só os treinos de bicicleta vão para os equipamentos.** Corrida, natação, ginásio e os restantes ficam no OpenAthlete.
+
 No Wahoo: ciclismo estruturado, de hoje até seis dias depois, com descrição e um objetivo explícito em cada intervalo. A chegada ao equipamento tem de ser confirmada pelo atleta. Outras marcas: [Ligar o teu equipamento](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/docs/guias/guia-dispositivos.md).
 
 ### Rever o realizado

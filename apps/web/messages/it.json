@@ -1032,7 +1032,7 @@
   "import_sessions_toggle_label": "Importa sessioni",
   "import_sessions_toggle_description": "Importa le sessioni completate da {provider} in OpenAthlete.",
   "export_workouts_toggle_label": "Esporta allenamenti",
-  "export_workouts_toggle_description": "Invia i tuoi allenamenti pianificati da OpenAthlete a {provider}.",
+  "export_workouts_toggle_description": "Invia i tuoi allenamenti in bici pianificati da OpenAthlete a {provider}.",
   "import_metrics_toggle_label": "Importa metriche",
   "import_metrics_toggle_description": "Archivia le metriche di salute e benessere da {provider}.",
   "activity_description_toggle_label": "Analisi nelle mie attività Strava ✨",

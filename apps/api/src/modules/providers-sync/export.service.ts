@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 
 import { Injectable, Logger, Optional } from '@nestjs/common';
 
-import type { NormalizedWorkout } from '@openathlete/shared';
+import { isCyclingSport } from '@openathlete/shared';
+import type { NormalizedWorkout, SPORT_TYPE } from '@openathlete/shared';
 
 import { AnalyticsService } from '../analytics/analytics.service';
 import { PrismaService } from '../prisma/services/prisma.service';
@@ -191,13 +192,16 @@ export class ProviderExportService {
       where: key,
     });
 
+    // Only bike sessions go to devices; each provider may accept fewer
+    const unsupportedSport =
+      !isCyclingSport(normalized.sport as SPORT_TYPE) ||
+      adapter.canExport?.(normalized) === false;
+
     // A session described in text only has nothing a watch could follow
-    if (
-      normalized.steps.length === 0 ||
-      adapter.canExport?.(normalized) === false
-    ) {
-      if (isIntervals) {
-        const exportToDelete = staleExports[0] ?? existing;
+    if (unsupportedSport || normalized.steps.length === 0) {
+      // A copy sent before must not outlive a change to another sport
+      if (isIntervals || unsupportedSport) {
+        const exportToDelete = (isIntervals && staleExports[0]) || existing;
         if (exportToDelete && adapter.deletePlannedWorkout) {
           await assertHeld();
           await adapter.deletePlannedWorkout({

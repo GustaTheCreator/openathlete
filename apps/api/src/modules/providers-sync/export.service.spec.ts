@@ -11,7 +11,7 @@ jest.mock('./adapters', () => ({
 }));
 
 const normalized = {
-  sport: 'RUNNING',
+  sport: 'CYCLING',
   title: 'Intervals',
   steps: [{ orderIndex: 0 }],
 } as unknown as NormalizedWorkout;
@@ -458,6 +458,60 @@ describe('ProviderExportService.upsertPlannedExport', () => {
     expect(result).toEqual({ skipped: true });
     expect(garmin.upsertPlannedWorkout).not.toHaveBeenCalled();
     expect(prisma.providerWorkoutExport.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each(['RUNNING', 'SWIMMING', 'STRENGTH'])(
+    'keeps a %s session in OpenAthlete',
+    async (sport) => {
+      const { service, prisma, garmin } = setup(null);
+
+      const result = await service.upsertPlannedExport({
+        ...params,
+        normalized: { ...normalized, sport } as NormalizedWorkout,
+      });
+
+      expect(result).toEqual({ skipped: true });
+      expect(garmin.upsertPlannedWorkout).not.toHaveBeenCalled();
+      expect(garmin.deletePlannedWorkout).not.toHaveBeenCalled();
+      expect(prisma.providerWorkoutExport.upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it('removes the device copy of a ride changed to another sport', async () => {
+    const { service, prisma, garmin } = setup({
+      externalId: '55',
+      scheduleId: '77',
+      plannedDate: new Date('2026-10-28T00:00:00.000Z'),
+    });
+
+    await service.upsertPlannedExport({
+      ...params,
+      normalized: { ...normalized, sport: 'STRENGTH' } as NormalizedWorkout,
+    });
+
+    expect(garmin.deletePlannedWorkout).toHaveBeenCalledWith(
+      expect.objectContaining({ externalId: '55', scheduleId: '77' }),
+    );
+    expect(prisma.providerWorkoutExport.deleteMany).toHaveBeenCalledWith({
+      where: { athleteId: 1, provider: 'GARMIN', workoutId: 3 },
+    });
+  });
+
+  it('keeps the receipt when that device copy cannot be removed', async () => {
+    const { service, prisma, garmin } = setup({
+      externalId: '55',
+      scheduleId: '77',
+      plannedDate: new Date('2026-10-28T00:00:00.000Z'),
+    });
+    garmin.deletePlannedWorkout.mockRejectedValue(new Error('unavailable'));
+
+    await expect(
+      service.upsertPlannedExport({
+        ...params,
+        normalized: { ...normalized, sport: 'STRENGTH' } as NormalizedWorkout,
+      }),
+    ).rejects.toThrow('unavailable');
+    expect(prisma.providerWorkoutExport.deleteMany).not.toHaveBeenCalled();
   });
 
   it('only treats exports of other days as stale', async () => {

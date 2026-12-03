@@ -76,6 +76,8 @@ Se vais seguir o treino no relógio ou ciclocomputador:
 
 No Wahoo, os treinos estruturados de ciclismo podem ser enviados de hoje até seis dias depois. Um treino mais distante pode ainda não aparecer.
 
+**Só os treinos de bicicleta vão para os equipamentos.** Corrida, natação, ginásio e os restantes ficam no OpenAthlete.
+
 Ver o treino no OpenAthlete não garante que já chegou ao equipamento.
 
 ### Confirmar os dados do perfil
