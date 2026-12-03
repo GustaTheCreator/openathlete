@@ -47,5 +47,6 @@ describe('dark mode for native controls', () => {
     expect(sources.some((source) => /<select\b/.test(source))).toBe(true);
     for (const source of sources)
       expect(source).not.toMatch(/<select\b[^>]*className="[^"]*\bbg-white\b/);
-  });
+    // Reads every component file: slow on a loaded Windows machine
+  }, 30_000);
 });

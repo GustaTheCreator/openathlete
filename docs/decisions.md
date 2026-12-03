@@ -58,3 +58,5 @@
 2026-12-03 — Ship Intervals.icu as the best-effort route for Magene and iGPSPORT (one consent for rides and calendar, hourly import, every cycling workout sent as `Ride`); Bryton stays on Strava or FIT upload. Supersedes the 2026-11-21 deferral until a vendor grants direct access — vendors have not answered, and athletes need a working path now. The connector stays hidden until Intervals.icu approves the OAuth application.
 
 2026-12-03 — Let an installation set its privacy link with the runtime `PRIVACY_POLICY_URL` on the web service, injected into `index.html` like the source link — released web images are shared and cannot carry a deployment’s website URL.
+
+2026-12-03 — Force patched `tar` 8 under `@capacitor/cli` (which asks for 7) and keep `activesupport` on 7.2 — no Capacitor release takes tar 8 yet, and `cocoapods-core` requires activesupport below 8.
