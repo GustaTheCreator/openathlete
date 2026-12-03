@@ -12,7 +12,7 @@ This fork is based on [OpenAthlete v1.6.0](https://github.com/openathleteorg/ope
 
 - Training calendars, structured workout builders, activity analysis, fitness metrics and coach–athlete workflows.
 - Cycling by default in training forms, with cycling, running, strength training, walking, swimming and mobility available. Existing events and imported activities in other sports remain supported.
-- Wahoo activity import and structured cycling workout export, update and removal. See the [Wahoo requirements](.github/docs/SELFHOSTING-SOURCE.md#wahoo-workout-requirements).
+- Device connectors for activity import and, where the provider allows it, planned workout export, including Garmin, Wahoo, COROS and Intervals.icu (the route for Magene and iGPSPORT). Each appears only once its credentials are configured. See the [Wahoo requirements](.github/docs/SELFHOSTING-SOURCE.md#wahoo-workout-requirements).
 - Session hardening, database-backed sports roles, controlled invitations and account-deletion protections.
 - Optional AI features and provider integrations, configured with the operator's or user's credentials.
 - Versioned server releases with tested image digests, corresponding source archives, a dedicated migrator and verified recovery safeguards.
@@ -130,6 +130,7 @@ Each option also runs the fast suite. For focused commands during edits and deta
 ## Guides and contributing
 
 - [Fork documentation index](.github/docs/README.md)
+- Portuguese team guides: [athletes](docs/guias/guia-atleta.md), [coaches](docs/guias/guia-treinador.md) and [device connections](docs/guias/guia-dispositivos.md)
 - [Deployment and releases](.github/docs/DEPLOYMENT.md)
 - [Build this fork](.github/docs/SELFHOSTING-SOURCE.md)
 - [Corresponding source and release archives](.github/docs/SOURCE-RELEASE.md)

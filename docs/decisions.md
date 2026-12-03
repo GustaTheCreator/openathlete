@@ -30,6 +30,8 @@
 
 2026-11-17 — Fail CI on flaky retries and correlate HTTP 500 responses with opaque error IDs — retained historical evidence does not establish the signup failure's cause; future diagnostics must link the fixture to safe server metadata without logging request identities or credentials.
 
+2026-11-19 — Provide separate concise pt-PT coach and athlete guides in Markdown and PDF, using arrow flows and tables with a maximum of four pages and no separate cover — supports onboarding with limited technical familiarity; computer access uses the browser, while installation instructions apply only to the phone web app.
+
 2026-11-21 — Defer iGPSPORT, Bryton and Magene until direct vendor access is confirmed — match Garmin and Wahoo with mobile authorization and automatic workout delivery through the vendor connection.
 
 2026-11-21 — Offer preset, custom UTC and complete available activity history across connected providers — athletes can recover activities from their vendor account within its API limits, with repeat imports and duplicate protection.

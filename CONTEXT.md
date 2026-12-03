@@ -1,14 +1,13 @@
 # Context
 
-Updated: 2026-11-23
+Updated: 2026-12-03
 
 ## Cycling computer integrations
 
-iGPSPORT, Bryton and Magene are deferred until a direct integration can use
-the same athlete experience as Garmin and Wahoo. Athletes authorize their
-vendor account on mobile and receive planned workouts automatically. The
-Intervals.icu prototype and Windows companion were withdrawn locally before
-deployment.
+Magene and iGPSPORT use Intervals.icu as an intermediary (Tourmalet 1.10.0);
+the connector stays hidden until Intervals.icu approves the OAuth application.
+Bryton uses Strava or FIT upload. Remaining activation tasks are in
+`docs/plans/bike-computer-connections.md`.
 
 Athletes can request completed activity history from Wahoo, Garmin, Strava,
 Suunto, COROS and Polar. The connector offers presets, inclusive UTC dates
@@ -24,6 +23,10 @@ Wahoo account association shares the provider app quota with background sync. Th
 
 Built-in AI features and AI agent access are disabled in the installed
 application. The code and persisted data are retained for possible future use.
+
+## End-user guides
+
+Portuguese coach and athlete guides are available in `docs/guias/guia-treinador.md` and `docs/guias/guia-atleta.md`, with three-page PDF counterparts in `output/pdf/`. At the user's request, they use short instructions, arrow flows and tables, with browser-only computer access and web app installation on Android/iOS. They cover authorized coach invitations and athlete associations, planning, activity sync and feedback. `guia-dispositivos.md` covers device connections. Sources were checked against local 1.8.0 documentation and prior project context; the public login page responded successfully. PDF text and all six page layouts were checked; physical phone installation and real-device sync were not repeated. Device and connector text was revised on 2026-12-03.
 
 ## Workflow follow-up
 
