@@ -6,8 +6,10 @@ import {
   ConnectorProvider,
   CorosRegion,
   EmailLanguage,
+  IntervalsOAuthTokenResponseDto,
   ProviderFullImportRequestDto,
   ProviderPreferencesDto,
+  intervalsOAuthTokenResponseSchema,
 } from '@openathlete/shared';
 
 export interface ConnectedProvider {
@@ -23,13 +25,15 @@ export interface ConnectedProvider {
   activityDescriptionLanguage: EmailLanguage | null;
   /** The connection allows editing activities; otherwise connect again */
   activityDescriptionAuthorized: boolean;
+  /** Intervals.icu accepted the calendar write permission */
+  exportWorkoutsAuthorized: boolean;
   fullImportRequestedAt: string | null;
   fullImportCompletedAt: string | null;
 }
 
 export interface GetOAuthUriResponse {
   uri: string;
-  codeVerifier?: string; // For PKCE providers: Garmin, COROS, Wahoo
+  codeVerifier?: string; // For PKCE providers: Garmin, COROS, Wahoo, Intervals.icu
   state?: string;
 }
 
@@ -44,12 +48,14 @@ export class ProviderAPI {
   static async getOAuthUri({
     provider,
     region,
+    intent,
   }: {
     provider: ConnectorProvider;
     region?: CorosRegion;
+    intent?: 'workout_export';
   }): Promise<GetOAuthUriResponse> {
     const res = await client.get(routes.provider.getOAuthUri(provider), {
-      params: { region },
+      params: { region, intent },
     });
     return res.data;
   }
@@ -67,13 +73,18 @@ export class ProviderAPI {
     /** Scopes the user accepted, from the redirect (Strava) */
     scope?: string;
     state?: string;
-  }): Promise<void> {
-    await client.post(routes.provider.setOAuthToken(provider), {
-      code,
-      ...(codeVerifier && { codeVerifier }),
-      ...(scope && { scope }),
-      ...(state && { state }),
-    });
+  }): Promise<IntervalsOAuthTokenResponseDto | void> {
+    const res = await client.post<unknown>(
+      routes.provider.setOAuthToken(provider),
+      {
+        code,
+        ...(codeVerifier && { codeVerifier }),
+        ...(scope && { scope }),
+        ...(state && { state }),
+      },
+    );
+    if (provider !== 'INTERVALS_ICU') return;
+    return intervalsOAuthTokenResponseSchema.parse(res.data);
   }
 
   static async disconnect(

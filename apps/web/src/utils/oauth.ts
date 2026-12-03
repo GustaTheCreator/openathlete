@@ -61,17 +61,20 @@ export async function closeOAuthBrowser(): Promise<void> {
 export const ENABLE_DESCRIPTION_AFTER_OAUTH_KEY =
   'oauth_enable_activity_description_STRAVA';
 
-const WAHOO_LOGIN_KEY = 'oauth_pending_WAHOO_';
+const OAUTH_LOGIN_KEY_PREFIX = 'oauth_pending_';
 
-export function rememberWahooLogin(login: {
-  state?: string;
-  codeVerifier?: string;
-}): void {
+export function rememberProviderLogin(
+  provider: 'WAHOO' | 'INTERVALS_ICU',
+  login: {
+    state?: string;
+    codeVerifier?: string;
+  },
+): void {
   if (!login.state || !login.codeVerifier) {
-    throw new Error('Invalid Wahoo authorization response');
+    throw new Error(`Invalid ${provider} authorization response`);
   }
   localStorage.setItem(
-    WAHOO_LOGIN_KEY + login.state,
+    `${OAUTH_LOGIN_KEY_PREFIX}${provider}_${login.state}`,
     JSON.stringify({
       state: login.state,
       verifier: login.codeVerifier,
@@ -81,10 +84,13 @@ export function rememberWahooLogin(login: {
 }
 
 /** Consume the login once, including failed callbacks, to prevent replay. */
-export function consumeWahooLogin(state: string | null): string | null {
+export function consumeProviderLogin(
+  provider: 'WAHOO' | 'INTERVALS_ICU',
+  state: string | null,
+): string | null {
   try {
     if (!state) return null;
-    const key = WAHOO_LOGIN_KEY + state;
+    const key = `${OAUTH_LOGIN_KEY_PREFIX}${provider}_${state}`;
     const stored = localStorage.getItem(key);
     localStorage.removeItem(key);
     if (!stored) return null;
@@ -99,3 +105,12 @@ export function consumeWahooLogin(state: string | null): string | null {
     return null;
   }
 }
+
+// Keep these wrappers so existing Wahoo callers and tests retain their contract.
+export const rememberWahooLogin = (login: {
+  state?: string;
+  codeVerifier?: string;
+}) => rememberProviderLogin('WAHOO', login);
+
+export const consumeWahooLogin = (state: string | null) =>
+  consumeProviderLogin('WAHOO', state);

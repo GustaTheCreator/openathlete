@@ -38,6 +38,45 @@ See [SECURITY.md](../SECURITY.md) for session changes, the remaining tooling adv
 
 Native mobile publishing is separate from these server containers. Its unresolved CocoaPods/ActiveSupport advisory is documented in [SECURITY.md](../SECURITY.md); no native app binaries are published by this server release.
 
+## Intervals.icu connector
+
+Used for bike computers without a direct connection, such as Magene and iGPSPORT;
+the athlete steps and device limits are in the
+[device guide](../../docs/guias/guia-dispositivos.md) (Portuguese).
+
+[Apply for an Intervals.icu OAuth application](https://intervals.icu/oauth/apply)
+for your instance with the `ACTIVITY:READ` and `CALENDAR:WRITE` scopes, PKCE
+(S256) and `<APP_URL>/auth/callback/intervals_icu` as the redirect URI. The
+authorization flow does not work until Intervals.icu approves the application.
+Then set `INTERVALS_ICU_CLIENT_ID` and `INTERVALS_ICU_CLIENT_SECRET` in the
+private environment. The connector stays hidden while either of them or
+`APP_URL` is missing. On split deployments set the same client settings on the
+API and import worker and run the worker with `ENABLE_ACTIVITY_IMPORT=true`.
+Check the [Intervals.icu API terms](https://www.intervals.icu/api-terms/), which
+require a privacy notice and a contact channel for your instance.
+
+Each athlete authorizes their own account in **Settings → Connectors**, with one
+consent screen for both permissions. Recent rides are imported right after
+connecting, then checked hourly. Only cycling activities from the last seven
+days with original FIT files from linked apps, uploads or Dropbox are imported.
+Activities from Strava and direct device connections such as Garmin and Wahoo
+are excluded. Use a single import path for a recording.
+
+### Planned cycling workouts
+
+Export is on when the athlete grants `CALENDAR:WRITE`. If they declined it,
+turning on **Export workouts** under **Sync options** asks again. OpenAthlete
+publishes supported time-based cycling workouts from today through six days
+ahead, as `Ride` events, and updates the same calendar event when a workout
+changes or moves. Each workout can use watts, a percentage of cycling FTP, or a
+percentage of maximum heart rate as its main intensity type. Percentage targets
+use the athlete's Intervals.icu cycling settings. Workouts that use distance,
+manual-lap durations or unsupported target types are skipped. Use one export
+path per device to avoid scheduling a workout twice. Removing an exported
+workout clears its Intervals.icu entry while export is enabled and calendar
+write access is active. Workouts already copied to a vendor app or device may
+need to be removed there separately.
+
 ## Wahoo workout requirements
 
 The Wahoo API currently requires a nonempty plan description and an explicit

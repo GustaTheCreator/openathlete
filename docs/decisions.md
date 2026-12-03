@@ -54,3 +54,5 @@
 2026-12-01 — Use Wahoo's approved Production app as a public PKCE client with only `user_read workouts_read workouts_write plans_read plans_write`; change `WAHOO_CLIENT_ID` only while holding the updater lock — Production has higher quotas, the integration uses no client secret, and an `.env` change during a deployment triggers a rollback.
 
 2026-12-01 — Check disposable PostgreSQL readiness over TCP in the restore check and migration rehearsal — the image's temporary initialization server only listens on the socket, so socket checks could pass just before it shut down, failing the restore and skipping cleanup. Keep `pgvector/pgvector:pg17` on the server for this check.
+
+2026-12-03 — Ship Intervals.icu as the best-effort route for Magene and iGPSPORT (one consent for rides and calendar, hourly import, every cycling workout sent as `Ride`); Bryton stays on Strava or FIT upload. Supersedes the 2026-11-21 deferral until a vendor grants direct access — vendors have not answered, and athletes need a working path now. The connector stays hidden until Intervals.icu approves the OAuth application.

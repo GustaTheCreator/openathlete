@@ -1,18 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 
-import {
-  SPORT_TYPE,
-  normalizeWorkoutForExport,
-  startOfDay,
-} from '@openathlete/shared';
+import { SPORT_TYPE, normalizeWorkoutForExport } from '@openathlete/shared';
 
 import { WorkoutPlannedChangedEvent } from 'src/events';
 import { mapPrismaWorkoutToDto } from 'src/modules/core/mappers/workout.mapper';
 import { PrismaService } from 'src/modules/prisma/services/prisma.service';
 import { ProviderExportService } from 'src/modules/providers-sync/export.service';
 
-type ProviderKey = 'garmin' | 'suunto' | 'coros' | 'wahoo';
+type ProviderKey = 'garmin' | 'suunto' | 'coros' | 'wahoo' | 'intervals_icu';
 
 @Injectable()
 export class WorkoutSyncListener {
@@ -28,7 +24,8 @@ export class WorkoutSyncListener {
     const { eventId, athleteId, workoutId, startDate, sport } = event.payload;
 
     // Check if date is within next 7 days (UTC)
-    const now = startOfDay(new Date());
+    const now = new Date();
+    now.setUTCHours(0, 0, 0, 0);
     const endDate = new Date(now);
     endDate.setUTCDate(endDate.getUTCDate() + 6);
     endDate.setUTCHours(23, 59, 59, 999);
@@ -61,7 +58,9 @@ export class WorkoutSyncListener {
     const providerAccounts = await this.prisma.providerAccount.findMany({
       where: {
         athleteId: athleteId,
-        provider: { in: ['GARMIN', 'SUUNTO', 'COROS', 'WAHOO'] },
+        provider: {
+          in: ['GARMIN', 'SUUNTO', 'COROS', 'WAHOO', 'INTERVALS_ICU'],
+        },
         status: 'active',
         exportWorkoutsEnabled: true,
       },

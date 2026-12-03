@@ -28,6 +28,10 @@ jest.mock(
   }),
 );
 
+jest.mock('../../providers-sync/providers/intervals.provider.service', () => ({
+  IntervalsProviderService: class {},
+}));
+
 const saved = { eventActivityId: 31, eventId: 30 };
 
 function setup(
@@ -66,6 +70,9 @@ function setup(
     importActivity: jest.fn().mockResolvedValue({ activity: saved, created }),
   };
   const wahoo = { importActivity: jest.fn() };
+  const intervals = {
+    importActivity: jest.fn().mockResolvedValue({ activity: saved, created }),
+  };
   const queue = { addActivityProcessingJob: jest.fn() };
   const emitter = { emit: jest.fn() };
   const descriptions = { schedule: jest.fn().mockResolvedValue(true) };
@@ -77,6 +84,7 @@ function setup(
     {} as never,
     {} as never,
     wahoo as never,
+    intervals as never,
     queue as never,
     duplicates as never,
     {
@@ -89,7 +97,16 @@ function setup(
     undefined,
     descriptions as never,
   );
-  return { processor, emitter, queue, strava, wahoo, duplicates, descriptions };
+  return {
+    processor,
+    emitter,
+    queue,
+    strava,
+    wahoo,
+    intervals,
+    duplicates,
+    descriptions,
+  };
 }
 
 const job = (bulkImport = false, providerExternalUserId?: string | null) =>
@@ -122,6 +139,16 @@ describe('ActivityImportProcessor', () => {
         payload: { eventId: 30, kind: 'ACTIVITY', deliveryKey: 'import:30' },
       }),
     );
+    expect(queue.addActivityProcessingJob).toHaveBeenCalledWith(31, 30, false);
+  });
+
+  it('routes Intervals.icu rides through the normal activity pipeline', async () => {
+    const { processor, intervals, queue, strava } = setup(true, {
+      provider: ConnectorProvider.INTERVALS_ICU,
+    });
+    await processor.process(job());
+    expect(intervals.importActivity).toHaveBeenCalledTimes(1);
+    expect(strava.importActivity).not.toHaveBeenCalled();
     expect(queue.addActivityProcessingJob).toHaveBeenCalledWith(31, 30, false);
   });
 

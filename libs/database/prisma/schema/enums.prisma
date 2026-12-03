@@ -45,6 +45,7 @@ enum ConnectorProvider {
   COROS
   POLAR
   WAHOO
+  INTERVALS_ICU
 
   @@map("connector_provider")
 }

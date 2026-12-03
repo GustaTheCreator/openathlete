@@ -27,6 +27,13 @@ const providerSpecificCapabilities: Partial<
     supportsFullImport: true,
     writeActivityDescription: true,
   },
+  INTERVALS_ICU: {
+    importActivities: true,
+    exportWorkouts: true,
+    importMetrics: false,
+    supportsFullImport: false,
+    writeActivityDescription: false,
+  },
   WAHOO: {
     importActivities: true,
     exportWorkouts: true,

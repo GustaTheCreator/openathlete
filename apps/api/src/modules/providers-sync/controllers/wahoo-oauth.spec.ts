@@ -20,6 +20,9 @@ jest.mock('../providers/garmin.provider.service', () => ({
 jest.mock('../providers/polar.provider.service', () => ({
   PolarProviderService: class {},
 }));
+jest.mock('../providers/intervals.provider.service', () => ({
+  IntervalsProviderService: class {},
+}));
 jest.mock('../providers/strava.provider.service', () => ({
   StravaProviderService: class {},
 }));
@@ -29,6 +32,8 @@ function setup(configured = true) {
     rememberWahooOAuth: jest.fn(),
     consumeWahooOAuth: jest.fn().mockResolvedValue(true),
     addFullImportJob: jest.fn().mockResolvedValue(true),
+    rememberIntervalsIcuOAuth: jest.fn(),
+    consumeIntervalsIcuOAuth: jest.fn().mockResolvedValue('connect'),
   };
   const emitter = { emit: jest.fn() };
   const garmin = {
@@ -58,6 +63,23 @@ function setup(configured = true) {
     }),
     disconnect: jest.fn(),
   };
+  const intervalsIcu = {
+    getAuthorizationUriWithPKCE: jest.fn().mockReturnValue({
+      uri: 'https://intervals.icu/oauth/authorize',
+      state: 'i'.repeat(43),
+      codeVerifier: 'intervals-verifier',
+    }),
+    connect: jest.fn().mockResolvedValue({
+      providerAccountId: 11,
+      provider: 'INTERVALS_ICU',
+      status: 'active',
+      athleteId: 42,
+      accessToken: 'encrypted-token',
+      scopes: 'ACTIVITY:READ,CALENDAR:WRITE',
+    }),
+    disconnect: jest.fn().mockResolvedValue(true),
+  };
+  const intervalsSync = { syncAccount: jest.fn().mockResolvedValue(undefined) };
   const prisma = {
     athlete: { findUnique: jest.fn().mockResolvedValue({ athleteId: 42 }) },
     providerAccount: {
@@ -67,7 +89,17 @@ function setup(configured = true) {
   };
   const config = {
     get: (key: string) =>
-      configured && key === 'WAHOO_CLIENT_ID' ? 'client' : '',
+      configured &&
+      [
+        'WAHOO_CLIENT_ID',
+        'APP_URL',
+        'INTERVALS_ICU_CLIENT_ID',
+        'INTERVALS_ICU_CLIENT_SECRET',
+      ].includes(key)
+        ? key === 'APP_URL'
+          ? 'https://openathlete.test'
+          : 'client'
+        : '',
   };
   const controller = new ProviderOAuthController(
     config as never,
@@ -77,11 +109,22 @@ function setup(configured = true) {
     {} as never,
     {} as never,
     wahoo as never,
+    intervalsIcu as never,
+    intervalsSync as never,
     prisma as never,
     queue as never,
     emitter as never,
   );
-  return { controller, wahoo, garmin, prisma, queue, emitter };
+  return {
+    controller,
+    wahoo,
+    intervalsIcu,
+    intervalsSync,
+    garmin,
+    prisma,
+    queue,
+    emitter,
+  };
 }
 
 describe('Wahoo OAuth controller', () => {
@@ -355,5 +398,181 @@ describe('Provider history request', () => {
       controller.importAllActivities(user, 'wahoo', { period: '2m' }),
     ).rejects.toThrow('Historical import state has changed');
     expect(queue.addFullImportJob).not.toHaveBeenCalled();
+  });
+});
+
+describe('Intervals.icu OAuth controller', () => {
+  it('binds PKCE authorization to the authenticated user', async () => {
+    const { controller, queue } = setup();
+    await controller.getAuthorizationUri('INTERVALS_ICU', undefined, {
+      userId: 7,
+    } as never);
+    expect(queue.rememberIntervalsIcuOAuth).toHaveBeenCalledWith(
+      'i'.repeat(43),
+      7,
+      'intervals-verifier',
+      'connect',
+    );
+  });
+
+  it('rejects anonymous authorization', async () => {
+    const { controller, queue } = setup();
+    await expect(
+      controller.getAuthorizationUri('INTERVALS_ICU'),
+    ).rejects.toThrow('Unauthorized');
+    expect(queue.rememberIntervalsIcuOAuth).not.toHaveBeenCalled();
+  });
+
+  it('binds workout-export intent to the one-use authorization state', async () => {
+    const { controller, queue, intervalsIcu } = setup();
+    await controller.getAuthorizationUri(
+      'INTERVALS_ICU',
+      undefined,
+      { userId: 7 } as never,
+      'workout_export',
+    );
+    expect(intervalsIcu.getAuthorizationUriWithPKCE).toHaveBeenCalled();
+    expect(queue.rememberIntervalsIcuOAuth).toHaveBeenCalledWith(
+      'i'.repeat(43),
+      7,
+      'intervals-verifier',
+      'workout_export',
+    );
+  });
+
+  it('imports rides and reconciles plans right after consent', async () => {
+    const { controller, queue, intervalsIcu, intervalsSync, emitter } = setup();
+    const result = await controller.connectProvider(
+      { userId: 7 } as never,
+      'INTERVALS_ICU',
+      {
+        code: 'code',
+        codeVerifier: 'intervals-verifier',
+        state: 'i'.repeat(43),
+      },
+    );
+    expect(queue.consumeIntervalsIcuOAuth).toHaveBeenCalledWith(
+      'i'.repeat(43),
+      7,
+      'intervals-verifier',
+    );
+    expect(intervalsIcu.connect).toHaveBeenCalledWith(
+      'code',
+      'intervals-verifier',
+      42,
+    );
+    expect(intervalsSync.syncAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ providerAccountId: 11 }),
+    );
+    expect(emitter.emit).toHaveBeenCalledWith(
+      'provider.connected',
+      expect.objectContaining({ athleteId: 42, provider: 'INTERVALS_ICU' }),
+    );
+    expect(result).toEqual({
+      providerAccountId: 11,
+      provider: 'INTERVALS_ICU',
+      status: 'active',
+      athleteId: 42,
+      exportWorkoutsAuthorized: true,
+    });
+  });
+
+  it('still imports rides and does not schedule export when calendar write is declined', async () => {
+    const { controller, intervalsIcu, intervalsSync, emitter } = setup();
+    intervalsIcu.connect.mockResolvedValueOnce({
+      providerAccountId: 11,
+      provider: 'INTERVALS_ICU',
+      status: 'active',
+      athleteId: 42,
+      scopes: 'ACTIVITY:READ',
+    });
+    const result = await controller.connectProvider(
+      { userId: 7 } as never,
+      'INTERVALS_ICU',
+      {
+        code: 'code',
+        codeVerifier: 'intervals-verifier',
+        state: 'i'.repeat(43),
+      },
+    );
+    expect(result).toMatchObject({ exportWorkoutsAuthorized: false });
+    expect(intervalsSync.syncAccount).toHaveBeenCalled();
+    expect(emitter.emit).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid, expired, or replayed state before token exchange', async () => {
+    const { controller, queue, intervalsIcu } = setup();
+    queue.consumeIntervalsIcuOAuth.mockResolvedValue(null);
+    await expect(
+      controller.connectProvider({ userId: 7 } as never, 'INTERVALS_ICU', {
+        code: 'code',
+        codeVerifier: 'intervals-verifier',
+        state: 'i'.repeat(43),
+      }),
+    ).rejects.toThrow('Invalid or expired Intervals.icu authorization');
+    expect(intervalsIcu.connect).not.toHaveBeenCalled();
+  });
+
+  it('refuses enabling workout export without calendar write but permits disabling', async () => {
+    const { controller, prisma } = setup();
+    prisma.providerAccount.findFirst.mockResolvedValue({
+      providerAccountId: 11,
+      athleteId: 42,
+      status: 'active',
+      scopes: 'ACTIVITY:READ',
+    });
+    await expect(
+      controller.updateProviderPreferences(
+        { userId: 7 } as never,
+        'INTERVALS_ICU',
+        { exportWorkoutsEnabled: true },
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'INTERVALS_ICU_WRITE_SCOPE_REQUIRED' },
+    });
+    expect(prisma.providerAccount.updateMany).not.toHaveBeenCalled();
+    await expect(
+      controller.updateProviderPreferences(
+        { userId: 7 } as never,
+        'INTERVALS_ICU',
+        { exportWorkoutsEnabled: false },
+      ),
+    ).resolves.toEqual({ success: true });
+    expect(prisma.providerAccount.updateMany).toHaveBeenCalledWith({
+      where: {
+        providerAccountId: 11,
+        athleteId: 42,
+        status: 'active',
+      },
+      data: { exportWorkoutsEnabled: false },
+    });
+  });
+
+  it('reconciles plans when an authorized account opts into export', async () => {
+    const { controller, prisma, emitter } = setup();
+    prisma.providerAccount.findFirst.mockResolvedValue({
+      providerAccountId: 11,
+      athleteId: 42,
+      status: 'active',
+      scopes: 'ACTIVITY:READ,CALENDAR:WRITE',
+    });
+    await controller.updateProviderPreferences(
+      { userId: 7 } as never,
+      'INTERVALS_ICU',
+      { exportWorkoutsEnabled: true },
+    );
+    expect(prisma.providerAccount.updateMany).toHaveBeenCalledWith({
+      where: {
+        providerAccountId: 11,
+        athleteId: 42,
+        status: 'active',
+        scopes: 'ACTIVITY:READ,CALENDAR:WRITE',
+      },
+      data: { exportWorkoutsEnabled: true },
+    });
+    expect(emitter.emit).toHaveBeenCalledWith(
+      'provider.connected',
+      expect.objectContaining({ athleteId: 42, provider: 'INTERVALS_ICU' }),
+    );
   });
 });

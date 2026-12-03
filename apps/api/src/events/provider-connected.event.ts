@@ -3,6 +3,6 @@ export class ProviderConnectedEvent {
 
   constructor(
     public readonly athleteId: number,
-    public readonly provider: 'WAHOO' | 'GARMIN',
+    public readonly provider: 'WAHOO' | 'GARMIN' | 'INTERVALS_ICU',
   ) {}
 }

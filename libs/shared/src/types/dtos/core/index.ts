@@ -27,6 +27,7 @@ export * from './training-load.dto';
 export * from './workout.dto';
 export * from './athlete-settings.dto';
 export * from './provider-preferences.dto';
+export * from './intervals-oauth-token.dto';
 export * from './provider-full-import.dto';
 export * from './activity-description-preview.dto';
 export * from './injury.dto';

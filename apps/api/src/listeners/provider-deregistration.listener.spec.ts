@@ -9,6 +9,7 @@ import {
   PolarProviderService,
   WahooProviderService,
 } from 'src/modules/providers-sync/providers';
+import { IntervalsOAuthService } from 'src/modules/providers-sync/providers/intervals-oauth.service';
 
 import { ProviderDeregistrationListener } from './provider-deregistration.listener';
 
@@ -17,6 +18,12 @@ jest.mock('src/modules/providers-sync/providers', () => ({
   PolarProviderService: class {},
   WahooProviderService: class {},
 }));
+jest.mock(
+  'src/modules/providers-sync/providers/intervals-oauth.service',
+  () => ({
+    IntervalsOAuthService: class {},
+  }),
+);
 
 describe('ProviderDeregistrationListener', () => {
   const garminAccount = {
@@ -36,8 +43,16 @@ describe('ProviderDeregistrationListener', () => {
     provider: ConnectorProvider.WAHOO,
     status: 'active',
   };
+  const intervalsAccount = {
+    providerAccountId: 14,
+    athleteId: 7,
+    provider: ConnectorProvider.INTERVALS_ICU,
+    status: 'active',
+  };
 
-  function setup(accounts = [garminAccount, polarAccount, wahooAccount]) {
+  function setup(
+    accounts = [garminAccount, polarAccount, wahooAccount, intervalsAccount],
+  ) {
     const prisma = {
       providerAccount: {
         findMany: jest.fn(
@@ -49,13 +64,15 @@ describe('ProviderDeregistrationListener', () => {
     const garmin = { disconnect: jest.fn().mockResolvedValue(undefined) };
     const polar = { disconnect: jest.fn().mockResolvedValue(undefined) };
     const wahoo = { disconnect: jest.fn().mockResolvedValue(true) };
+    const intervals = { disconnect: jest.fn().mockResolvedValue(true) };
     const listener = new ProviderDeregistrationListener(
       prisma as unknown as PrismaService,
       garmin as unknown as GarminProviderService,
       polar as unknown as PolarProviderService,
       wahoo as unknown as WahooProviderService,
+      intervals as unknown as IntervalsOAuthService,
     );
-    return { listener, prisma, garmin, polar, wahoo };
+    return { listener, prisma, garmin, polar, wahoo, intervals };
   }
 
   const event = () => new AccountDeletingEvent({ userId: 5, athleteId: 7 });
@@ -75,12 +92,13 @@ describe('ProviderDeregistrationListener', () => {
   });
 
   it('does nothing when there is no athlete', async () => {
-    const { listener, prisma, garmin, polar, wahoo } = setup();
+    const { listener, prisma, garmin, polar, wahoo, intervals } = setup();
     await listener.handle(new AccountDeletingEvent({ userId: 5 }));
     expect(prisma.providerAccount.findMany).not.toHaveBeenCalled();
     expect(garmin.disconnect).not.toHaveBeenCalled();
     expect(polar.disconnect).not.toHaveBeenCalled();
     expect(wahoo.disconnect).not.toHaveBeenCalled();
+    expect(intervals.disconnect).not.toHaveBeenCalled();
   });
 
   it('continues deletion after Wahoo failure without logging provider details', async () => {
@@ -106,5 +124,18 @@ describe('ProviderDeregistrationListener', () => {
     await listener.handle(event());
     expect(garmin.disconnect).toHaveBeenCalledWith(garminAccount);
     expect(polar.disconnect).toHaveBeenCalledWith(polarAccount);
+  });
+
+  it('revokes Intervals.icu credentials before account erasure', async () => {
+    const { listener, prisma, intervals } = setup();
+    await listener.handle(event());
+    expect(prisma.providerAccount.findMany).toHaveBeenCalledWith({
+      where: {
+        athleteId: 7,
+        provider: ConnectorProvider.INTERVALS_ICU,
+        status: 'active',
+      },
+    });
+    expect(intervals.disconnect).toHaveBeenCalledWith(intervalsAccount);
   });
 });
