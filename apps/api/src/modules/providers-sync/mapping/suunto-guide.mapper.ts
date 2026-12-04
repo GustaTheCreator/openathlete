@@ -11,6 +11,7 @@ import {
   getTargetIntensity,
 } from '@openathlete/shared';
 
+import { WorkoutExportError } from '../errors/workout-export.error';
 import type {
   SuuntoField,
   SuuntoFieldsStep,
@@ -151,7 +152,7 @@ function within(target: Bounds, low: number, high: number): boolean {
   return values.every((v) => Number.isFinite(v) && v >= low && v <= high);
 }
 
-function zoneValue(zone: SuuntoZone, sport: SportType) {
+export function zoneValue(zone: SuuntoZone, sport: SportType) {
   return (
     zone.values.find((value) => value.sports.includes(sport)) ??
     zone.values.find((value) => value.sports.length === 0) ??
@@ -507,7 +508,8 @@ export function mapWorkoutDtoToSuuntoGuide(
   }
 
   if (count > MAX_STEPS) {
-    throw new Error(
+    throw new WorkoutExportError(
+      'too_many_steps',
       `Workout has ${count} steps; Suunto accepts ${MAX_STEPS} at most`,
     );
   }

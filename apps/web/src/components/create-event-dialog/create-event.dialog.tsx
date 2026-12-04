@@ -356,6 +356,14 @@ export function CreateEventDialog({ open, onClose, ...rest }: P) {
                 setWorkoutSteps={setWorkoutSteps}
                 sportValue={sportValue}
                 athleteId={workoutAthleteId}
+                deviceAthleteId={
+                  isTemplate ? null : (workoutAthleteId ?? myAthlete?.athleteId)
+                }
+                eventId={
+                  edit && !isTemplate && 'event' in rest
+                    ? rest.event?.eventId
+                    : undefined
+                }
               />
             </div>
             <aside className="mt-6 space-y-5 md:mt-0 md:flex md:flex-col md:overflow-y-auto md:border-l md:bg-muted/30 md:p-5">

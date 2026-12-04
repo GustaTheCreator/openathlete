@@ -8,10 +8,11 @@ import {
   ProviderAccount,
 } from '@openathlete/database';
 
-import { mapPrismaWorkoutToDto } from 'src/modules/core/mappers/workout.mapper';
 import { PrismaService } from 'src/modules/prisma/services/prisma.service';
 
 import { ProviderRateLimitError } from '../errors/provider-rate-limit.error';
+import { WorkoutExportError } from '../errors/workout-export.error';
+import { loadWorkout } from '../load-workout';
 import type { GarminMetrics, GarminZone } from '../mapping/garmin-helpers';
 import {
   GARMIN_MAX_STEPS,
@@ -19,6 +20,7 @@ import {
 } from '../mapping/garmin.mapper';
 import type { GarminStep, GarminWorkout } from '../mapping/garmin.types';
 import type {
+  CheckWorkoutInput,
   DeletePlannedWorkoutInput,
   ProviderAdapter,
   UpsertPlannedWorkoutInput,
@@ -96,6 +98,26 @@ export class GarminAdapter implements ProviderAdapter {
     return zones as GarminZone[];
   }
 
+  private async buildWorkout(input: CheckWorkoutInput): Promise<GarminWorkout> {
+    const [metrics, zones] = await Promise.all([
+      this.getMetrics(input.athleteId),
+      this.getZones(input.athleteId),
+    ]);
+    const garminWorkout = mapWorkoutDtoToGarmin(
+      input.workout,
+      input.normalized.sport,
+      input.normalized.title,
+      input.normalized.description,
+      { metrics, zones },
+    );
+    this.validateWorkout(garminWorkout);
+    return garminWorkout;
+  }
+
+  async checkWorkout(input: CheckWorkoutInput): Promise<void> {
+    await this.buildWorkout(input);
+  }
+
   async upsertPlannedWorkout(
     input: UpsertPlannedWorkoutInput,
   ): Promise<UpsertPlannedWorkoutResult> {
@@ -112,41 +134,10 @@ export class GarminAdapter implements ProviderAdapter {
       );
     }
 
-    const workoutRecord = await this.prisma.workout.findUnique({
-      where: { workoutId: input.workoutId },
-      include: {
-        steps: {
-          include: {
-            targets: true,
-            repeatBlock: {
-              include: {
-                childSteps: {
-                  include: { targets: true },
-                  orderBy: { orderIndex: 'asc' },
-                },
-              },
-            },
-          },
-          orderBy: { orderIndex: 'asc' },
-        },
-      },
+    const garminWorkout = await this.buildWorkout({
+      ...input,
+      workout: await loadWorkout(this.prisma, input.workoutId),
     });
-    if (!workoutRecord) {
-      throw new Error('Workout not found');
-    }
-
-    const [metrics, zones] = await Promise.all([
-      this.getMetrics(input.athleteId),
-      this.getZones(input.athleteId),
-    ]);
-    const garminWorkout = mapWorkoutDtoToGarmin(
-      mapPrismaWorkoutToDto(workoutRecord),
-      input.normalized.sport,
-      input.normalized.title,
-      input.normalized.description,
-      { metrics, zones },
-    );
-    this.validateWorkout(garminWorkout);
 
     const accessToken =
       await this.garminProviderService.getValidAccessToken(account);
@@ -210,10 +201,14 @@ export class GarminAdapter implements ProviderAdapter {
       0,
     );
     if (steps === 0) {
-      throw new Error('Workout has no steps to send to Garmin');
+      throw new WorkoutExportError(
+        'empty_workout',
+        'Workout has no steps to send to Garmin',
+      );
     }
     if (steps > GARMIN_MAX_STEPS) {
-      throw new Error(
+      throw new WorkoutExportError(
+        'too_many_steps',
         `Workout has ${steps} steps; Garmin accepts ${GARMIN_MAX_STEPS} at most`,
       );
     }

@@ -33,6 +33,7 @@ export type {
   WorkoutValidationResult,
 } from './workout.utils';
 export {
+  exportStepSources,
   normalizeWorkoutForCreate,
   normalizeWorkoutForExport,
 } from './workout.mappers';

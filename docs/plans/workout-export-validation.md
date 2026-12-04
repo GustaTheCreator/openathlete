@@ -1,6 +1,38 @@
 # Plan: catch badly written workouts while planning
 
-Status: proposed, not started. Nothing in this plan has been implemented.
+Status: option A implemented in Tourmalet 1.12.0 (steps 1-6). The sections
+below keep the original analysis; "As built" records where it differs.
+
+## As built
+
+- `POST /workout-export/check` takes the unsaved steps and answers per connected
+  exporting device: `ready`, `rejected` (translated code and step position) or
+  `not_sent`. It calls no provider.
+- Each adapter exposes the same payload build for the check and for the export,
+  so the rules are not duplicated. Only the first fault per device is reported.
+- Warnings are in the session builder
+  (`apps/web/src/components/session-builder/`), update while typing and never
+  block saving. A missing target has a button that opens that step's target
+  editor. Templates are not checked.
+- A failed send of the saved session is shown from the stored error code only;
+  the raw provider message is never returned.
+- Percentage targets need the athlete's threshold on Wahoo (`missing_metric`);
+  Intervals.icu applies its own FTP to a typed percentage (zones: see below).
+
+## Intervals.icu zones and ranges from 0
+
+- A range from 0 starts at the lowest value the target accepts (1 W, 1%,
+  10 rpm), as on the other devices.
+- A power zone is sent in watts, or as % of FTP when the workout already uses
+  FTP percentages. A heart-rate zone is sent as % of HR maximum, because the
+  workout text has no bpm. A missing FTP or HR maximum is `missing_metric`.
+
+## Known limits
+
+- Intervals.icu applies its own HR maximum and FTP to percentages, so a zone
+  sent as a percentage only matches if both sites hold the same value.
+- Pace zones and absolute heart-rate targets typed as bpm are still rejected.
+- Not yet tried against a real Intervals.icu account.
 
 ## Problem
 

@@ -151,6 +151,9 @@ export const routes = {
   injury: {
     getInjuries: '/injury',
   },
+  workoutExport: {
+    check: '/workout-export/check',
+  },
   provider: {
     getOAuthUri: (provider: ConnectorProvider) =>
       `/provider/${provider.toLowerCase()}/uri`,

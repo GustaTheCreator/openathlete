@@ -1,3 +1,4 @@
+import type { WorkoutStepPath } from '../types/dtos/core/workout-export-check.dto';
 import {
   type CreateWorkoutDto,
   type CreateWorkoutStepDto,
@@ -150,6 +151,28 @@ function flattenStep(
   };
 
   accumulator.push(normalized);
+}
+
+/**
+ * The builder step behind each step of normalizeWorkoutForExport, which
+ * expands repeats: same order as flattenStep.
+ */
+export function exportStepSources(
+  steps: readonly WorkoutStepDto[],
+): WorkoutStepPath[] {
+  const ordered = (list: readonly WorkoutStepDto[]) =>
+    [...list].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
+  return ordered(steps).flatMap((step, stepIndex): WorkoutStepPath[] => {
+    if (step.stepType !== WORKOUT_STEP_TYPE.REPEAT || !step.repeatBlock)
+      return [{ stepIndex }];
+    const children = ordered(step.repeatBlock.childSteps ?? []).map(
+      (_, childIndex) => ({ stepIndex, childIndex }),
+    );
+    return Array.from(
+      { length: step.repeatBlock.repetitions || 1 },
+      () => children,
+    ).flat();
+  });
 }
 
 export function normalizeWorkoutForExport(input: {

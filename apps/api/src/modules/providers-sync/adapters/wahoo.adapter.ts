@@ -8,13 +8,14 @@ import {
 import type { NormalizedWorkout } from '@openathlete/shared';
 import { calculateWorkoutDuration } from '@openathlete/shared';
 
-import { mapPrismaWorkoutToDto } from 'src/modules/core/mappers/workout.mapper';
-
 import { PrismaService } from '../../prisma/services/prisma.service';
+import { WorkoutExportError } from '../errors/workout-export.error';
+import { loadWorkout } from '../load-workout';
 import type { SuuntoZone } from '../mapping/suunto-guide.mapper';
 import { mapWorkoutDtoToWahooPlan } from '../mapping/wahoo-plan.mapper';
 import type { WahooPlan } from '../mapping/wahoo-plan.mapper';
 import type {
+  CheckWorkoutInput,
   DeletePlannedWorkoutInput,
   ProviderAdapter,
   UpsertPlannedWorkoutInput,
@@ -99,28 +100,8 @@ export class WahooAdapter implements ProviderAdapter {
   }
 
   private async buildPlan(
-    input: UpsertPlannedWorkoutInput,
+    input: CheckWorkoutInput,
   ): Promise<{ plan: WahooPlan; estimatedSeconds: number }> {
-    const workout = await this.prisma.workout.findUnique({
-      where: { workoutId: input.workoutId },
-      include: {
-        steps: {
-          include: {
-            targets: true,
-            repeatBlock: {
-              include: {
-                childSteps: {
-                  include: { targets: true },
-                  orderBy: { orderIndex: 'asc' },
-                },
-              },
-            },
-          },
-          orderBy: { orderIndex: 'asc' },
-        },
-      },
-    });
-    if (!workout) throw new Error('Workout not found');
     const [metrics, zones] = await Promise.all([
       this.prisma.athleteMetric.findMany({
         where: { athleteId: input.athleteId, type: { in: REFERENCE_METRICS } },
@@ -137,31 +118,34 @@ export class WahooAdapter implements ProviderAdapter {
         },
       }),
     ]);
-    const dto = mapPrismaWorkoutToDto(workout);
     const metricValues = Object.fromEntries(
       metrics.map((metric) => [metric.type, { value: metric.value }]),
     );
+    // First: its errors name the step
+    const plan = mapWorkoutDtoToWahooPlan(
+      input.workout,
+      input.normalized.sport,
+      input.normalized.title ?? null,
+      input.normalized.sport === SportType.VIRTUAL_RIDE,
+      { metrics: metricValues, zones: zones as SuuntoZone[] },
+      input.normalized.description,
+    );
     const estimatedSeconds = calculateWorkoutDuration(
-      dto,
+      input.workout,
       metricValues,
       input.normalized.sport,
     );
     if (estimatedSeconds === null || estimatedSeconds <= 0) {
-      throw new Error(
+      throw new WorkoutExportError(
+        'unestimated_duration',
         'Wahoo schedule duration cannot be estimated from this workout and athlete metrics',
       );
     }
-    return {
-      plan: mapWorkoutDtoToWahooPlan(
-        dto,
-        input.normalized.sport,
-        input.normalized.title ?? null,
-        input.normalized.sport === SportType.VIRTUAL_RIDE,
-        { metrics: metricValues, zones: zones as SuuntoZone[] },
-        input.normalized.description,
-      ),
-      estimatedSeconds,
-    };
+    return { plan, estimatedSeconds };
+  }
+
+  async checkWorkout(input: CheckWorkoutInput): Promise<void> {
+    await this.buildPlan(input);
   }
 
   private async findPlan(
@@ -235,7 +219,10 @@ export class WahooAdapter implements ProviderAdapter {
       throw new Error('Wahoo structured plans support cycling workouts only');
     const account = await this.findAccount(input.athleteId);
     if (!account) throw new Error('No active Wahoo account found for athlete');
-    const { plan, estimatedSeconds } = await this.buildPlan(input);
+    const { plan, estimatedSeconds } = await this.buildPlan({
+      ...input,
+      workout: await loadWorkout(this.prisma, input.workoutId),
+    });
     const token = stableToken(input.athleteId, input.workoutId);
     const todayCode = Math.floor(
       (Date.UTC(

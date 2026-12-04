@@ -8,6 +8,7 @@ import {
 } from '@openathlete/database';
 import {
   CreateWorkoutDto,
+  CreateWorkoutStepDto,
   UpdateWorkoutDto,
   WORKOUT_DURATION_TYPE,
   WORKOUT_REPEAT_KIND,
@@ -97,6 +98,39 @@ export function mapWorkoutDtoToPrisma(
   const normalized = normalizeWorkoutForCreate({ steps: data.steps });
   return {
     steps: { create: normalized.steps.map(mapStepToPrismaCreate) },
+  };
+}
+
+/** A workout not yet saved, as it would read back once stored */
+export function mapDraftWorkoutToDto(
+  steps: CreateWorkoutStepDto[],
+): WorkoutDto {
+  const toDto = (
+    step: CreateWorkoutStepDto,
+    orderIndex: number,
+  ): WorkoutStepDto => ({
+    orderIndex,
+    stepType: step.stepType,
+    name: step.name ?? null,
+    notes: step.notes ?? null,
+    durationType: step.durationType ?? WORKOUT_DURATION_TYPE.OPEN,
+    durationValue: step.durationValue ?? null,
+    exerciseRef: step.exerciseRef ?? null,
+    tempo: step.tempo ?? null,
+    side: step.side ?? null,
+    targets: (step.targets ?? [])
+      .map(mapTargetToPrismaCreate)
+      .filter((target) => target !== null) as WorkoutStepTargetDto[],
+    repeatBlock: step.repeatBlock?.childSteps.length
+      ? {
+          repetitions: step.repeatBlock.repetitions,
+          childSteps: step.repeatBlock.childSteps.map(toDto),
+        }
+      : null,
+  });
+  return {
+    eventTrainingId: 0,
+    steps: normalizeWorkoutForCreate({ steps }).steps.map(toDto),
   };
 }
 

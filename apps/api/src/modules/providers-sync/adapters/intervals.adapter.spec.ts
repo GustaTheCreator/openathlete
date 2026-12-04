@@ -27,6 +27,8 @@ function setup(scopes = 'ACTIVITY:READ CALENDAR:WRITE') {
       findFirst: jest.fn().mockResolvedValue(account),
       updateMany: jest.fn(),
     },
+    athleteMetric: { findMany: jest.fn().mockResolvedValue([]) },
+    trainingZone: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const oauth = { accessToken: jest.fn().mockReturnValue('secret-token') };
   const adapter = new IntervalsAdapter(prisma as never, oauth as never);
@@ -57,6 +59,39 @@ const normalized = {
 
 describe('IntervalsAdapter', () => {
   beforeEach(() => jest.clearAllMocks());
+
+  it('sends a zone target in watts', async () => {
+    jest.mocked(axios.request).mockResolvedValue({
+      data: [{ id: 123, external_id: 'openathlete-42-9' }],
+    } as never);
+    const { adapter, prisma } = setup();
+    prisma.trainingZone.findMany.mockResolvedValue([
+      {
+        trainingZoneId: 7,
+        type: 'POWER',
+        values: [{ min: 0, max: 185, sports: [] }],
+      },
+    ]);
+    await adapter.upsertPlannedWorkout({
+      athleteId: 42,
+      workoutId: 9,
+      date: '2026-11-22',
+      normalized: {
+        ...normalized,
+        steps: [
+          {
+            ...normalized.steps[0],
+            targets: [{ targetType: 'ZONE', targetValue: 7 }],
+          },
+        ],
+      },
+    });
+    expect(axios.request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: [expect.objectContaining({ description: '- 10m 1-185w' })],
+      }),
+    );
+  });
 
   it('upserts a stable calendar event from structured timed steps', async () => {
     jest.mocked(axios.request).mockResolvedValue({

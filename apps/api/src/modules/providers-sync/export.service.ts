@@ -4,7 +4,11 @@ import { createHash } from 'node:crypto';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 
 import { isCyclingSport } from '@openathlete/shared';
-import type { NormalizedWorkout, SPORT_TYPE } from '@openathlete/shared';
+import type {
+  NormalizedWorkout,
+  SPORT_TYPE,
+  WorkoutExportDevice,
+} from '@openathlete/shared';
 
 import { AnalyticsService } from '../analytics/analytics.service';
 import { PrismaService } from '../prisma/services/prisma.service';
@@ -15,8 +19,12 @@ import {
   SuuntoAdapter,
   WahooAdapter,
 } from './adapters';
+import { WorkoutExportError } from './errors/workout-export.error';
 import { mapToCoros, mapToGarmin, mapToSuunto } from './mapping';
-import type { ProviderAdapter } from './provider-adapter.interface';
+import type {
+  CheckWorkoutInput,
+  ProviderAdapter,
+} from './provider-adapter.interface';
 import { ProviderSyncLockService } from './provider-sync-lock.service';
 
 type ProviderKey = 'garmin' | 'suunto' | 'coros' | 'wahoo' | 'intervals_icu';
@@ -83,6 +91,40 @@ export class ProviderExportService {
         return { date, ...normalized };
       case 'intervals_icu':
         return { date, ...normalized };
+    }
+  }
+
+  /** Only bike sessions go to devices; each provider may accept fewer */
+  private takesSport(
+    adapter: ProviderAdapter,
+    normalized: NormalizedWorkout,
+  ): boolean {
+    return (
+      isCyclingSport(normalized.sport as SPORT_TYPE) &&
+      adapter.canExport?.(normalized) !== false
+    );
+  }
+
+  /** What exporting this workout to a provider would do; sends nothing */
+  async checkPlannedWorkout(
+    provider: ProviderKey,
+    input: CheckWorkoutInput,
+  ): Promise<Pick<WorkoutExportDevice, 'status' | 'issue'>> {
+    const adapter = this.adapters[provider];
+    if (
+      !this.takesSport(adapter, input.normalized) ||
+      input.normalized.steps.length === 0
+    )
+      return { status: 'not_sent', issue: null };
+    try {
+      await adapter.checkWorkout(input);
+      return { status: 'ready', issue: null };
+    } catch (err) {
+      if (!(err instanceof WorkoutExportError)) throw err;
+      return {
+        status: 'rejected',
+        issue: { code: err.code, step: err.step },
+      };
     }
   }
 
@@ -192,10 +234,7 @@ export class ProviderExportService {
       where: key,
     });
 
-    // Only bike sessions go to devices; each provider may accept fewer
-    const unsupportedSport =
-      !isCyclingSport(normalized.sport as SPORT_TYPE) ||
-      adapter.canExport?.(normalized) === false;
+    const unsupportedSport = !this.takesSport(adapter, normalized);
 
     // A session described in text only has nothing a watch could follow
     if (unsupportedSport || normalized.steps.length === 0) {
@@ -315,7 +354,10 @@ export class ProviderExportService {
           status: 'failed',
           lastSyncAt: new Date(),
           attemptCount: { increment: 1 },
-          errorCode: err instanceof AxiosError ? err.code : null,
+          errorCode:
+            err instanceof AxiosError || err instanceof WorkoutExportError
+              ? err.code
+              : null,
           errorMessage: err instanceof Error ? err.message : 'Unknown error',
         },
       });

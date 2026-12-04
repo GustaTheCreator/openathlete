@@ -25,6 +25,7 @@ export * from './create-cycle.dto';
 export * from './update-cycle.dto';
 export * from './training-load.dto';
 export * from './workout.dto';
+export * from './workout-export-check.dto';
 export * from './athlete-settings.dto';
 export * from './provider-preferences.dto';
 export * from './intervals-oauth-token.dto';
