@@ -11,17 +11,17 @@ A aplicação mostra os nomes em português do Brasil. Se um serviço não apare
 > **Ativo hoje em treinos.tourmalet.pt (3 de dezembro de 2026):** Garmin, Wahoo e COROS.
 > Strava, Suunto, Polar e Intervals.icu **ainda não**. Até lá, com Magene, iGPSPORT ou Bryton, [importa o ficheiro](#importar-um-ficheiro).
 
-| Equipamento | Atividades chegam ao OpenAthlete | Treinos planeados chegam ao equipamento | Como ligar |
-| --- | --- | --- | --- |
-| Garmin | Sim | Sim, só ciclismo | Conectar **Garmin** |
-| Wahoo | Sim | Sim, só ciclismo | Conectar **Wahoo** |
-| COROS | Sim | Sim, só ciclismo | Conectar **COROS** |
-| Suunto | Sim | Sim, só ciclismo | Conectar **Suunto** |
-| Polar | Sim | Não | Conectar **Polar** |
-| Strava (qualquer marca que envie para lá) | Sim | Não | Conectar **Strava** |
-| Magene | Sim, só ciclismo | Com um passo manual | [Secção 3](#3-magene) |
-| iGPSPORT | Sim, só ciclismo | Não contes com isso | [Secção 4](#4-igpsport) |
-| Bryton | Por ficheiro (Strava quando estiver ativo) | Não | [Secção 5](#5-bryton) |
+| Equipamento                               | Atividades chegam ao OpenAthlete           | Treinos planeados chegam ao equipamento | Como ligar              |
+| ----------------------------------------- | ------------------------------------------ | --------------------------------------- | ----------------------- |
+| Garmin                                    | Sim                                        | Sim, só ciclismo                        | Conectar **Garmin**     |
+| Wahoo                                     | Sim                                        | Sim, só ciclismo                        | Conectar **Wahoo**      |
+| COROS                                     | Sim                                        | Sim, só ciclismo                        | Conectar **COROS**      |
+| Suunto                                    | Sim                                        | Sim, só ciclismo                        | Conectar **Suunto**     |
+| Polar                                     | Sim                                        | Não                                     | Conectar **Polar**      |
+| Strava (qualquer marca que envie para lá) | Sim                                        | Não                                     | Conectar **Strava**     |
+| Magene                                    | Sim, só ciclismo                           | Com um passo manual                     | [Secção 3](#3-magene)   |
+| iGPSPORT                                  | Sim, só ciclismo                           | Não contes com isso                     | [Secção 4](#4-igpsport) |
+| Bryton                                    | Por ficheiro (Strava quando estiver ativo) | Não                                     | [Secção 5](#5-bryton)   |
 
 **Só os treinos de bicicleta vão para os equipamentos.** Corrida, natação, ginásio e os restantes ficam no OpenAthlete.
 
@@ -46,7 +46,7 @@ Precisas do telemóvel com a app **OnelapFit** e a tua conta Magene.
 ### Ligar (uma vez)
 
 1. Cria uma conta gratuita em [intervals.icu/signup](https://intervals.icu/signup). Guarda o email e a palavra-passe.
-2. Abre a **OnelapFit** → o teu perfil → **aplicações autorizadas** (*Authorized Apps*) → **Intervals.icu** → inicia sessão e autoriza. Os nomes dos menus podem variar com a versão da app.
+2. Abre a **OnelapFit** → o teu perfil → **aplicações autorizadas** (_Authorized Apps_) → **Intervals.icu** → inicia sessão e autoriza. Os nomes dos menus podem variar com a versão da app.
 3. No OpenAthlete: **Configurações → Conectores → Intervals.icu → Conectar → Magene → Continuar**.
 4. No ecrã do Intervals.icu, **deixa as duas permissões marcadas** (atividades e calendário) e autoriza.
 
@@ -107,27 +107,28 @@ Escolhe o ficheiro da atividade realizada (até 20 MB), indica a modalidade se f
 
 ## 6. Limites do caminho pelo Intervals.icu
 
-| Tema | O que acontece |
-| --- | --- |
-| Modalidades | Só ciclismo. |
-| Origem das voltas | Só as que as apps enviam para o Intervals.icu, ou que carregas lá (também por Dropbox), com ficheiro FIT. As que vêm do Strava, Garmin ou Wahoo não são importadas por este caminho. |
-| Voltas antigas | São procuradas as dos últimos 7 dias. |
-| Treinos com passos por distância ou por botão de volta | Não são enviados. Os passos têm de ser por tempo. |
-| Alvos | Potência em watts ou % do FTP, ou frequência cardíaca em % da máxima. Não misturar tipos de potência no mesmo treino. Cadência só junto com potência ou frequência cardíaca. |
-| Percentagens | Usam o FTP e a frequência cardíaca máxima definidos **no Intervals.icu**. Preenche-os lá, nas definições de ciclismo. |
-| Treino alterado ou apagado | É atualizado no Intervals.icu. A cópia já importada na app da marca ou no ciclocomputador pode ter de ser apagada à mão. |
+| Tema                                                   | O que acontece                                                                                                                                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Modalidades                                            | Só ciclismo.                                                                                                                                                                                  |
+| Origem das voltas                                      | Só as que as apps enviam para o Intervals.icu, ou que carregas lá (também por Dropbox), com ficheiro FIT. As que vêm do Strava, Garmin ou Wahoo não são importadas por este caminho.          |
+| Voltas antigas                                         | São procuradas as dos últimos 7 dias.                                                                                                                                                         |
+| Treinos com passos por distância ou por botão de volta | Não são enviados. Os passos têm de ser por tempo.                                                                                                                                             |
+| Alvos                                                  | Potência em watts ou % do FTP, ou frequência cardíaca em % da máxima. Não misturar tipos de potência no mesmo treino. Cadência só junto com potência ou frequência cardíaca.                  |
+| Percentagens                                           | Usam o FTP e a frequência cardíaca máxima definidos **no Intervals.icu**. Preenche-os lá, nas definições de ciclismo.                                                                         |
+| Zonas                                                  | As de potência vão em watts (ou em % do FTP, se o treino já usar percentagens). As de frequência cardíaca vão em % da máxima, calculada no OpenAthlete: **usa o mesmo valor nos dois sites**. |
+| Treino alterado ou apagado                             | É atualizado no Intervals.icu. A cópia já importada na app da marca ou no ciclocomputador pode ter de ser apagada à mão.                                                                      |
 
 Este caminho ainda não foi testado pela equipa em ciclocomputadores Magene ou iGPSPORT reais. Diz ao treinador o que funcionou e o que falhou.
 
 ## 7. Se algo falhar
 
-| Problema | O que fazer |
-| --- | --- |
-| O Intervals.icu não aparece | Ainda não está ativo no site. Importa o ficheiro. |
-| A volta não aparece | Vê se está no Intervals.icu. Se não estiver, o problema está entre a app da marca e o Intervals.icu. Se estiver, espera até uma hora. |
-| Os treinos não aparecem no Intervals.icu | Em **Opções de sincronização**, liga **Exportar treinos** e aceita a permissão de calendário. Confirma que o treino é de ciclismo, por tempo e para os próximos 6 dias. |
-| O treino está no Intervals.icu mas não no ciclocomputador | Magene: importa-o na OnelapFit. iGPSPORT: limitação conhecida. |
-| Há duas atividades iguais | Mantém só um caminho ligado e avisa o treinador antes de apagar. |
-| Quero desligar | No OpenAthlete, **Desconectar**. Na app da marca, remove também o Intervals.icu. |
+| Problema                                                  | O que fazer                                                                                                                                                             |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O Intervals.icu não aparece                               | Ainda não está ativo no site. Importa o ficheiro.                                                                                                                       |
+| A volta não aparece                                       | Vê se está no Intervals.icu. Se não estiver, o problema está entre a app da marca e o Intervals.icu. Se estiver, espera até uma hora.                                   |
+| Os treinos não aparecem no Intervals.icu                  | Em **Opções de sincronização**, liga **Exportar treinos** e aceita a permissão de calendário. Confirma que o treino é de ciclismo, por tempo e para os próximos 6 dias. |
+| O treino está no Intervals.icu mas não no ciclocomputador | Magene: importa-o na OnelapFit. iGPSPORT: limitação conhecida.                                                                                                          |
+| Há duas atividades iguais                                 | Mantém só um caminho ligado e avisa o treinador antes de apagar.                                                                                                        |
+| Quero desligar                                            | No OpenAthlete, **Desconectar**. Na app da marca, remove também o Intervals.icu.                                                                                        |
 
 Nunca partilhes palavras-passe com o treinador ou com colegas: inicias sempre sessão tu, no próprio serviço.

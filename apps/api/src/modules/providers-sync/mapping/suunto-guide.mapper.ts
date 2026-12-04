@@ -152,7 +152,7 @@ function within(target: Bounds, low: number, high: number): boolean {
   return values.every((v) => Number.isFinite(v) && v >= low && v <= high);
 }
 
-function zoneValue(zone: SuuntoZone, sport: SportType) {
+export function zoneValue(zone: SuuntoZone, sport: SportType) {
   return (
     zone.values.find((value) => value.sports.includes(sport)) ??
     zone.values.find((value) => value.sports.length === 0) ??

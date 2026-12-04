@@ -2177,7 +2177,7 @@
   "device_issue_invalid_repeat": "The repeat needs at least one step.",
   "device_issue_invalid_target_range": "The target has no usable range. Check its lowest and highest values.",
   "device_issue_missing_duration": "The step needs a length, such as 10 minutes.",
-  "device_issue_missing_metric": "The target is a percentage of a threshold the athlete has not set (such as FTP). Add it in the athlete's metrics, or use watts.",
+  "device_issue_missing_metric": "The target needs a threshold the athlete has not set (such as FTP or maximum heart rate). Add it in the athlete's metrics, or use watts.",
   "device_issue_missing_target": "The step needs a target, such as power or heart rate.",
   "device_issue_mixed_targets": "Use one kind of target, in one unit, across the whole workout.",
   "device_issue_too_many_steps": "There are too many steps. Shorten the workout or use fewer repeats.",

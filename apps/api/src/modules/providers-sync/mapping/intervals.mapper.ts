@@ -1,3 +1,4 @@
+import type { SportType } from '@openathlete/database';
 import {
   WORKOUT_DURATION_TYPE,
   WORKOUT_STEP_TYPE,
@@ -9,6 +10,8 @@ import type {
 } from '@openathlete/shared';
 
 import { WorkoutExportError } from '../errors/workout-export.error';
+import { zoneValue } from './suunto-guide.mapper';
+import type { SuuntoGuideContext } from './suunto-guide.mapper';
 
 const numberText = (value: number): string =>
   Number.isInteger(value) ? String(value) : String(Number(value.toFixed(3)));
@@ -47,11 +50,59 @@ function duration(step: NormalizedWorkoutStep): string {
   );
 }
 
-function range(
-  target: NormalizedWorkoutStep['targets'][number],
-): [number, number] {
-  const low = target.targetMin ?? target.targetValue ?? target.targetMax;
+type Target = NormalizedWorkoutStep['targets'][number];
+
+/**
+ * A zone target only holds a zone id. Power zones become watts, or a share of
+ * FTP in a workout that already uses one (Intervals.icu takes a single unit).
+ * Its text has no bpm, so heart-rate zones become a share of HR maximum.
+ */
+function resolveZone(
+  target: Target,
+  sport: NormalizedWorkout['sport'],
+  context: SuuntoGuideContext,
+  percentPower: boolean,
+): Target {
+  if (target.targetType !== WORKOUT_TARGET_TYPE.ZONE) return target;
+  const zone = context.zones?.find(
+    (candidate) => candidate.trainingZoneId === target.targetValue,
+  );
+  const value = zone && zoneValue(zone, sport as SportType);
+  if (!zone || !value || zone.type === 'PACE')
+    throw new WorkoutExportError(
+      'unsupported_target',
+      'Intervals.icu workout zone target is not a power or heart-rate zone',
+    );
+  const targetType =
+    zone.type === 'POWER'
+      ? WORKOUT_TARGET_TYPE.POWER
+      : WORKOUT_TARGET_TYPE.HEARTRATE;
+  if (zone.type === 'POWER' && !percentPower)
+    return { targetType, targetMin: value.min, targetMax: value.max };
+  const metricType = zone.type === 'POWER' ? 'FTP_CYCLING' : 'HR_MAX';
+  const metric = context.metrics?.[metricType];
+  const reference = typeof metric === 'object' ? metric.value : metric;
+  if (!reference || reference <= 0)
+    throw new WorkoutExportError(
+      'missing_metric',
+      `Intervals.icu zone target needs the athlete's ${metricType}`,
+    );
+  const share = (amount: number) =>
+    Math.round((amount / reference) * 100) / 100;
+  return {
+    targetType,
+    targetMin: share(value.min),
+    targetMax: share(value.max),
+    metricType,
+  };
+}
+
+/** A range from 0 (often the first zone) starts at `floor` instead */
+function range(target: Target, floor: number): [number, number] {
+  let low = target.targetMin ?? target.targetValue ?? target.targetMax;
   const high = target.targetMax ?? target.targetValue ?? target.targetMin;
+  if (low === 0 && high !== null && high !== undefined && high > floor)
+    low = floor;
   if (
     low === null ||
     low === undefined ||
@@ -93,7 +144,12 @@ function targetText(step: NormalizedWorkoutStep): string[] {
 
   const result: string[] = [];
   for (const target of primary) {
-    const [low, high] = range(target);
+    const [low, high] = range(
+      target,
+      target.targetType === WORKOUT_TARGET_TYPE.POWER && !target.metricType
+        ? 1
+        : 0.01,
+    );
     if (target.targetType === WORKOUT_TARGET_TYPE.POWER) {
       if (target.metricType && target.metricType !== 'FTP_CYCLING')
         throw new WorkoutExportError(
@@ -118,7 +174,7 @@ function targetText(step: NormalizedWorkoutStep): string[] {
     }
   }
   for (const target of cadence) {
-    const [low, high] = range(target);
+    const [low, high] = range(target, 10);
     result.push(
       `${numberText(low)}${low === high ? '' : `-${numberText(high)}`}rpm`,
     );
@@ -139,7 +195,10 @@ function atStep<T>(index: number, map: () => T): T {
 }
 
 /** Convert cycling steps to Intervals.icu's documented workout text syntax. */
-export function mapToIntervalsDescription(workout: NormalizedWorkout): string {
+export function mapToIntervalsDescription(
+  workout: NormalizedWorkout,
+  context: SuuntoGuideContext = {},
+): string {
   if (!workout.steps.length)
     throw new WorkoutExportError(
       'empty_workout',
@@ -147,11 +206,24 @@ export function mapToIntervalsDescription(workout: NormalizedWorkout): string {
     );
   let targetFamily: 'power' | 'heart-rate' | undefined;
   let powerUnit: 'ftp-percent' | 'watts' | undefined;
+  const percentPower = workout.steps.some((step) =>
+    step.targets.some(
+      (target) =>
+        target.targetType === WORKOUT_TARGET_TYPE.POWER &&
+        target.metricType === 'FTP_CYCLING',
+    ),
+  );
   return workout.steps
     .slice()
     .sort((a, b) => a.orderIndex - b.orderIndex)
-    .map((step, index) =>
+    .map((source, index) =>
       atStep(index, () => {
+        const step = {
+          ...source,
+          targets: source.targets.map((target) =>
+            resolveZone(target, workout.sport, context, percentPower),
+          ),
+        };
         if (step.stepType === WORKOUT_STEP_TYPE.REPEAT)
           throw new WorkoutExportError(
             'invalid_repeat',

@@ -151,7 +151,7 @@ describe('WorkoutExportCheckService', () => {
     values: [{ min: 0, max: 185, sports: [] }],
   };
 
-  it.each(['GARMIN', 'SUUNTO', 'COROS', 'WAHOO'])(
+  it.each(['GARMIN', 'SUUNTO', 'COROS', 'WAHOO', 'INTERVALS_ICU'])(
     'accepts a 0-185 W first zone for %s',
     async (provider) => {
       const { check } = setup({ providers: [provider], zones: [firstZone] });
@@ -181,13 +181,10 @@ describe('WorkoutExportCheckService', () => {
     expect(result.INTERVALS_ICU.status).toBe('ready');
   });
 
-  it('accepts a first zone of 0-185 W on Wahoo, not on Intervals.icu', async () => {
+  it('accepts a typed 0-185 W range on Wahoo and Intervals.icu', async () => {
     const result = await setup().check([step({ targets: [power(0, 185)] })]);
     expect(result.WAHOO.status).toBe('ready');
-    expect(result.INTERVALS_ICU.issue).toEqual({
-      code: 'invalid_target_range',
-      step: { stepIndex: 0 },
-    });
+    expect(result.INTERVALS_ICU.status).toBe('ready');
   });
 
   it('reports an empty repeat block', async () => {

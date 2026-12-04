@@ -2177,7 +2177,7 @@
   "device_issue_invalid_repeat": "A repetição precisa de pelo menos uma etapa.",
   "device_issue_invalid_target_range": "O alvo não tem um intervalo utilizável. Verifique os valores mínimo e máximo.",
   "device_issue_missing_duration": "A etapa precisa de uma duração, por exemplo 10 minutos.",
-  "device_issue_missing_metric": "O alvo é uma porcentagem de um limiar que o atleta não definiu (como o FTP). Adicione-o nas métricas do atleta ou use watts.",
+  "device_issue_missing_metric": "O alvo precisa de um limiar que o atleta não definiu (como o FTP ou a frequência cardíaca máxima). Adicione-o nas métricas do atleta ou use watts.",
   "device_issue_missing_target": "A etapa precisa de um alvo, como potência ou frequência cardíaca.",
   "device_issue_mixed_targets": "Use um único tipo de alvo, em uma única unidade, no treino inteiro.",
   "device_issue_too_many_steps": "Há etapas demais. Encurte o treino ou use menos repetições.",

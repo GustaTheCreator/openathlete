@@ -2,13 +2,21 @@ import axios, { isAxiosError } from 'axios';
 
 import { Injectable } from '@nestjs/common';
 
-import { ConnectorProvider, SportType } from '@openathlete/database';
-import { exportStepSources } from '@openathlete/shared';
+import {
+  ConnectorProvider,
+  MetricType,
+  SportType,
+} from '@openathlete/database';
+import { WORKOUT_TARGET_TYPE, exportStepSources } from '@openathlete/shared';
 import type { NormalizedWorkout } from '@openathlete/shared';
 
 import { PrismaService } from '../../prisma/services/prisma.service';
 import { WorkoutExportError } from '../errors/workout-export.error';
 import { mapToIntervalsDescription } from '../mapping/intervals.mapper';
+import type {
+  SuuntoGuideContext,
+  SuuntoZone,
+} from '../mapping/suunto-guide.mapper';
 import type {
   CheckWorkoutInput,
   DeletePlannedWorkoutInput,
@@ -65,6 +73,44 @@ export class IntervalsAdapter implements ProviderAdapter {
     return account;
   }
 
+  /** What zone targets resolve against */
+  private async zoneContext(
+    athleteId: number,
+    normalized: NormalizedWorkout,
+  ): Promise<SuuntoGuideContext> {
+    const usesZones = normalized.steps.some((step) =>
+      step.targets.some(
+        (target) => target.targetType === WORKOUT_TARGET_TYPE.ZONE,
+      ),
+    );
+    if (!usesZones) return {};
+    const [metrics, zones] = await Promise.all([
+      this.prisma.athleteMetric.findMany({
+        where: {
+          athleteId,
+          type: { in: [MetricType.FTP_CYCLING, MetricType.HR_MAX] },
+        },
+        orderBy: [{ type: 'asc' }, { date: 'desc' }],
+        distinct: ['type'],
+        select: { type: true, value: true },
+      }),
+      this.prisma.trainingZone.findMany({
+        where: { athleteId },
+        select: {
+          trainingZoneId: true,
+          type: true,
+          values: { select: { min: true, max: true, sports: true } },
+        },
+      }),
+    ]);
+    return {
+      metrics: Object.fromEntries(
+        metrics.map((metric) => [metric.type, { value: metric.value }]),
+      ),
+      zones: zones as SuuntoZone[],
+    };
+  }
+
   private externalId(athleteId: number, workoutId: number): string {
     return `openathlete-${athleteId}-${workoutId}`;
   }
@@ -106,8 +152,9 @@ export class IntervalsAdapter implements ProviderAdapter {
   }
 
   async checkWorkout(input: CheckWorkoutInput): Promise<void> {
+    const context = await this.zoneContext(input.athleteId, input.normalized);
     try {
-      mapToIntervalsDescription(input.normalized);
+      mapToIntervalsDescription(input.normalized, context);
     } catch (error) {
       if (!(error instanceof WorkoutExportError) || !error.step) throw error;
       // The mapper counts expanded repeats; point at the builder's step
@@ -128,9 +175,11 @@ export class IntervalsAdapter implements ProviderAdapter {
       );
     const account = await this.findAccount(input.athleteId);
     const externalId = this.externalId(input.athleteId, input.workoutId);
+    // Outside the try: a database failure must not delete the sent workout
+    const context = await this.zoneContext(input.athleteId, input.normalized);
     let description: string;
     try {
-      description = mapToIntervalsDescription(input.normalized);
+      description = mapToIntervalsDescription(input.normalized, context);
     } catch (error) {
       await this.request(account, 'put', '/athlete/0/events/bulk-delete', [
         { external_id: externalId },

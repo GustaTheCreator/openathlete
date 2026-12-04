@@ -54,7 +54,10 @@ export function DeviceCheckPanel({
       data-device-check
     >
       {deviceWarnings(devices).map((warning) => (
-        <p key={JSON.stringify(warning)} className="text-destructive">
+        <p
+          key={JSON.stringify(warning)}
+          className="text-destructive-foreground"
+        >
           <span className="font-medium">
             {m.device_check_rejected({ devices: warning.devices })}
           </span>{' '}
@@ -74,7 +77,7 @@ export function DeviceCheckPanel({
       )}
       {devices.map((device) =>
         device.lastFailure ? (
-          <p key={device.provider} className="text-destructive">
+          <p key={device.provider} className="text-destructive-foreground">
             {m.device_check_failed({ devices: deviceNames([device]) })}{' '}
             {device.lastFailure.code
               ? REASONS[device.lastFailure.code]()
@@ -97,7 +100,7 @@ export function StepWarnings({
   return warnings.map((warning) => (
     <div
       key={warning.code}
-      className="flex flex-wrap items-center gap-2 px-2 pt-1 text-xs text-destructive"
+      className="flex flex-wrap items-center gap-2 px-2 pt-1 text-xs text-destructive-foreground"
       data-step-warning={warning.code}
     >
       <span className="min-w-0">

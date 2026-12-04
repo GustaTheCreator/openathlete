@@ -68,3 +68,5 @@
 2026-12-03 — Send only cycling sessions (the shared `isCyclingSport` list; each provider may accept fewer) to devices, for every provider and every installation of this fork; other sports stay in OpenAthlete, and a copy already sent is removed when a session changes to another sport — the team wants nothing but bike sessions on athletes' devices. Activity import is unchanged.
 
 2026-12-03 — Check unsaved workouts by running each provider adapter's own payload build (`POST /workout-export/check`), warn without blocking, and return typed codes only — one set of rules for check and export, and no raw provider messages reach the client.
+
+2026-12-03 — Intervals.icu export resolves zone targets: power in watts (% FTP if the workout already uses it), heart rate as % HR max from the athlete's OpenAthlete metric — its workout text has no bpm and takes one power unit per workout.

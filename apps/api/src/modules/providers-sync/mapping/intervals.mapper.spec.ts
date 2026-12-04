@@ -104,6 +104,72 @@ describe('mapToIntervalsDescription', () => {
     );
   });
 
+  const zones = [
+    {
+      trainingZoneId: 1,
+      type: 'POWER' as const,
+      values: [{ min: 0, max: 150, sports: [] }],
+    },
+    {
+      trainingZoneId: 2,
+      type: 'HEARTRATE' as const,
+      values: [{ min: 0, max: 133, sports: [] }],
+    },
+  ];
+  const inZone = (orderIndex: number, targetValue: number) =>
+    step(orderIndex, 'TIME', 600, [{ targetType: 'ZONE', targetValue }]);
+  const atFtp = step(1, 'TIME', 60, [
+    {
+      targetType: 'POWER',
+      targetMin: 1.05,
+      targetMax: 1.05,
+      metricType: 'FTP_CYCLING',
+    },
+  ]);
+
+  it('starts a range from 0 just above it', () => {
+    expect(
+      mapToIntervalsDescription(
+        workout([
+          step(0, 'TIME', 600, [
+            { targetType: 'POWER', targetMin: 0, targetMax: 185 },
+            { targetType: 'CADENCE', targetMin: 0, targetMax: 90 },
+          ]),
+        ]),
+      ),
+    ).toBe('- 10m 1-185w 10-90rpm');
+  });
+
+  it('writes a power zone in watts', () => {
+    expect(mapToIntervalsDescription(workout([inZone(0, 1)]), { zones })).toBe(
+      '- 10m 1-150w',
+    );
+  });
+
+  it('keeps one unit when a power zone joins FTP percentages', () => {
+    const mixed = workout([inZone(0, 1), atFtp]);
+    expect(
+      mapToIntervalsDescription(mixed, {
+        zones,
+        metrics: { FTP_CYCLING: { value: 250 } },
+      }),
+    ).toBe('- 10m 1-60%\n- 1m 105%');
+    expect(() => mapToIntervalsDescription(mixed, { zones })).toThrow(
+      'FTP_CYCLING',
+    );
+  });
+
+  it('writes a heart-rate zone as a share of HR maximum', () => {
+    const ride = workout([inZone(0, 2)]);
+    expect(
+      mapToIntervalsDescription(ride, {
+        zones,
+        metrics: { HR_MAX: { value: 190 } },
+      }),
+    ).toBe('- 10m 1-70% HR');
+    expect(() => mapToIntervalsDescription(ride, { zones })).toThrow('HR_MAX');
+  });
+
   it('rejects durations or targets that would change meaning', () => {
     expect(() =>
       mapToIntervalsDescription(workout([step(0, 'DISTANCE', 1000)])),

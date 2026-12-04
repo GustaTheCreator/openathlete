@@ -2177,7 +2177,7 @@
   "device_issue_invalid_repeat": "La répétition doit contenir au moins une étape.",
   "device_issue_invalid_target_range": "La cible n'a pas de plage utilisable. Vérifiez ses valeurs minimale et maximale.",
   "device_issue_missing_duration": "L'étape a besoin d'une durée, par exemple 10 minutes.",
-  "device_issue_missing_metric": "La cible est un pourcentage d'un seuil que l'athlète n'a pas renseigné (comme la FTP). Ajoutez-le dans ses métriques ou utilisez des watts.",
+  "device_issue_missing_metric": "La cible demande un seuil que l'athlète n'a pas renseigné (comme la FTP ou la fréquence cardiaque maximale). Ajoutez-le dans ses métriques ou utilisez des watts.",
   "device_issue_missing_target": "L'étape a besoin d'une cible, comme la puissance ou la fréquence cardiaque.",
   "device_issue_mixed_targets": "Utilisez un seul type de cible, dans une seule unité, pour tout l'entraînement.",
   "device_issue_too_many_steps": "Il y a trop d'étapes. Raccourcissez l'entraînement ou réduisez les répétitions.",

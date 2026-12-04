@@ -2177,7 +2177,7 @@
   "device_issue_invalid_repeat": "La repetición necesita al menos un paso.",
   "device_issue_invalid_target_range": "El objetivo no tiene un rango válido. Revisa sus valores mínimo y máximo.",
   "device_issue_missing_duration": "El paso necesita una duración, por ejemplo 10 minutos.",
-  "device_issue_missing_metric": "El objetivo es un porcentaje de un umbral que el atleta no ha definido (como el FTP). Añádelo en sus métricas o usa vatios.",
+  "device_issue_missing_metric": "El objetivo necesita un umbral que el atleta no ha definido (como el FTP o la frecuencia cardíaca máxima). Añádelo en sus métricas o usa vatios.",
   "device_issue_missing_target": "El paso necesita un objetivo, como potencia o frecuencia cardiaca.",
   "device_issue_mixed_targets": "Usa un solo tipo de objetivo, en una sola unidad, en todo el entrenamiento.",
   "device_issue_too_many_steps": "Hay demasiados pasos. Acorta el entrenamiento o usa menos repeticiones.",

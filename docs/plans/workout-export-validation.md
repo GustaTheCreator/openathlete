@@ -17,12 +17,22 @@ below keep the original analysis; "As built" records where it differs.
 - A failed send of the saved session is shown from the stored error code only;
   the raw provider message is never returned.
 - Percentage targets need the athlete's threshold on Wahoo (`missing_metric`);
-  Intervals.icu applies its own FTP.
+  Intervals.icu applies its own FTP to a typed percentage (zones: see below).
+
+## Intervals.icu zones and ranges from 0
+
+- A range from 0 starts at the lowest value the target accepts (1 W, 1%,
+  10 rpm), as on the other devices.
+- A power zone is sent in watts, or as % of FTP when the workout already uses
+  FTP percentages. A heart-rate zone is sent as % of HR maximum, because the
+  workout text has no bpm. A missing FTP or HR maximum is `missing_metric`.
 
 ## Known limits
 
-- The Intervals.icu mapper rejects zone targets and ranges starting at 0, which
-  the builder can both produce. The check reports them; the mapper is unchanged.
+- Intervals.icu applies its own HR maximum and FTP to percentages, so a zone
+  sent as a percentage only matches if both sites hold the same value.
+- Pace zones and absolute heart-rate targets typed as bpm are still rejected.
+- Not yet tried against a real Intervals.icu account.
 
 ## Problem
 
