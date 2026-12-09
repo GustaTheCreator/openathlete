@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 
+import { AiModule } from '../ai/ai.module';
 import { CoreModule } from '../core/core.module';
 import { ProvidersSyncModule } from '../providers-sync/providers-sync.module';
 import { ActivityImportProcessor } from './processors/activity-import.processor';
@@ -19,6 +20,7 @@ import { RecordsBackfillService } from './services/records-backfill.service';
 
 @Module({
   imports: [
+    AiModule,
     QueueCoreModule,
     forwardRef(() => CoreModule),
     forwardRef(() => ProvidersSyncModule),

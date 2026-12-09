@@ -98,7 +98,7 @@ export function TextEditor({ steps, env, onChange }: TextEditorProps) {
               className={cn(
                 'pr-2',
                 errorLines.has(line) &&
-                  'bg-destructive/10 font-semibold text-destructive',
+                  'bg-destructive/10 font-semibold text-destructive-foreground',
                 !errorLines.has(line) &&
                   warningLines.has(line) &&
                   'text-foreground',
@@ -137,7 +137,7 @@ export function TextEditor({ steps, env, onChange }: TextEditorProps) {
                 className={cn(
                   'flex items-start gap-1.5 text-left hover:underline',
                   issue.severity === 'error'
-                    ? 'text-destructive'
+                    ? 'text-destructive-foreground'
                     : 'text-muted-foreground',
                 )}
               >

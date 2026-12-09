@@ -451,8 +451,19 @@ for (const [status, code] of [
   });
 }
 
-test('the application module graph loads', () => {
-  // Circular imports between modules only fail at load time, as an
-  // undefined decorator; Jest loads files one by one and misses them
-  assert.doesNotThrow(() => require('../dist/modules/app.module'));
+test('the application resolves dependencies with training-load estimation enabled', async () => {
+  process.env.ENABLE_TRAINING_LOAD_ESTIMATION = 'true';
+  const { NestFactory } = require('@nestjs/core');
+  const { AppModule } = require('../dist/modules/app.module');
+  const { TrainingLoadEstimationProcessor } = require('../dist/modules/queue/processors/training-load-estimation.processor');
+
+  const app = await NestFactory.create(AppModule, {
+    abortOnError: false,
+    logger: false,
+  });
+  try {
+    assert.ok(app.get(TrainingLoadEstimationProcessor));
+  } finally {
+    await app.close();
+  }
 });

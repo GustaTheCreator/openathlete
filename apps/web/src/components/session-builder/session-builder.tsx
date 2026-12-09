@@ -686,10 +686,10 @@ export function SessionBuilder({
 
           {zones.length > 0 && (
             <div
-              className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+              className="flex flex-wrap items-center gap-1.5"
               data-zone-palette
             >
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {selectedStep && !isRepeat(selectedStep)
                   ? m.builder_zone_set()
                   : m.builder_zone_add()}
@@ -700,7 +700,7 @@ export function SessionBuilder({
                   type="button"
                   onClick={() => applyZone(zone.id)}
                   title={zone.name}
-                  className="flex h-8 min-w-11 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold hover:bg-accent"
+                  className="flex h-8 min-w-11 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold hover:bg-accent max-md:h-11"
                 >
                   <span
                     className="size-2.5 rounded-full"

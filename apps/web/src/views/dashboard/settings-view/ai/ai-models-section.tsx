@@ -189,7 +189,7 @@ export function AiModelsSection() {
         {AI_FEATURE_TASKS.map(row)}
       </SettingsPanel>
       {error && (
-        <p role="alert" className="px-1 text-sm text-destructive">
+        <p role="alert" className="px-1 text-sm text-destructive-foreground">
           {error}
         </p>
       )}

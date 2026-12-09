@@ -38,5 +38,17 @@ test('the coach dashboard flags athletes to watch and fits the screen', async ({
     ),
   ).toBe(true);
 
+  // Nor does anything spill out of its cell, here or on a wide screen
+  const spilling = () =>
+    page
+      .locator('[data-coach-table] :is(th:not(.sr-only), td)')
+      .evaluateAll(
+        (cells) =>
+          cells.filter((cell) => cell.scrollWidth > cell.clientWidth).length,
+      );
+  expect(await spilling()).toBe(0);
+  await page.setViewportSize({ width: 1600, height: 800 });
+  expect(await spilling()).toBe(0);
+
   expect(problems).toEqual([]);
 });

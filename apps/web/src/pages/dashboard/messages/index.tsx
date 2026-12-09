@@ -464,7 +464,7 @@ export function MessagesPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-destructive/10 hover:text-destructive"
+                    className="h-8 w-8 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-destructive/10 hover:text-destructive-foreground"
                     aria-label={m.delete_()}
                     onClick={(e) => handleDeleteConversation(threadId, e)}
                     disabled={deleteThreadMutation.isPending}

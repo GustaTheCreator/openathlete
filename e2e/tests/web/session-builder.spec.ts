@@ -2,7 +2,7 @@ import { type Page, expect, test } from '@playwright/test';
 
 import { apiHeaders, createAthlete } from '../../support/api';
 import { signIn } from '../../support/browser';
-import { API_URL } from '../../support/env';
+import { API_URL, WEB_URL } from '../../support/env';
 import { trackPageProblems } from '../../support/page-health';
 
 async function planTraining(page: Page) {
@@ -21,6 +21,43 @@ interface StoredStep {
   exerciseRef?: string | null;
   repeatBlock?: { repetitions: number; kind: string; childSteps: StoredStep[] };
 }
+
+test('quick add and training zones fit the workout builder at 390 px', async ({
+  page,
+  request,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: 'OA_LOCALE', value: 'pt-BR', url: WEB_URL }]);
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+  const athlete = await createAthlete(request);
+  await signIn(page, athlete);
+  const problems = trackPageProblems(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/dashboard/calendar');
+  await page.locator('[data-calendar-plan-trigger]').click();
+  await page.getByRole('menuitem', { name: 'Planejar um treino' }).click();
+  const form = page.getByRole('dialog');
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  await form.getByRole('radio', { name: 'Corrida', exact: true }).click();
+
+  const input = form.locator('[data-quick-add]');
+  const add = form.getByRole('button', { name: 'Adicionar', exact: true });
+  await expect(input).toBeVisible();
+  await expect(add).toBeVisible();
+  const inputBox = (await input.boundingBox())!;
+  const addBox = (await add.boundingBox())!;
+  expect(addBox.y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+
+  const zones = form.locator('[data-zone-palette]');
+  await expect(zones.getByRole('button')).toHaveCount(5);
+  expect(await zones.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+  await input.fill("15' Z2");
+  await add.click();
+  await expect(form.locator('[data-step-row]')).toHaveCount(1);
+  expect(problems).toEqual([]);
+});
 
 test('a structured run is typed in a few seconds and saved as written', async ({
   page,

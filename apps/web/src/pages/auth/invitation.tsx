@@ -138,7 +138,7 @@ export function InvitationPage() {
             {m.invitation_reject()}
           </Button>
           {(accept.isError || reject.isError) && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-foreground">
               {accept.isError
                 ? m.invitation_accept_error()
                 : m.invitation_reject_error()}

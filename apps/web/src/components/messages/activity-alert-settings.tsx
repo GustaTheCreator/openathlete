@@ -71,7 +71,7 @@ export function ActivityAlertSettings({ athleteId }: { athleteId: number }) {
         </p>
       )}
       {update.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-foreground">
           {m.activity_alert_settings_error()}
         </p>
       )}

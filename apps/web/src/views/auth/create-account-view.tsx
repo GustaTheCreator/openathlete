@@ -228,7 +228,7 @@ export function CreateAccountView({ className }: React.ComponentProps<'form'>) {
         </p>
       )}
       {invitationCheckFailed && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-foreground">
           {m.invitation_preview_invalid()}
         </p>
       )}

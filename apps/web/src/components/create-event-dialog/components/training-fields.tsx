@@ -37,7 +37,9 @@ export function SessionTitleField({ suggestion }: { suggestion: string }) {
             data-session-name
           />
           {error && (
-            <p className="mt-1 text-sm text-destructive">{error.message}</p>
+            <p className="mt-1 text-sm text-destructive-foreground">
+              {error.message}
+            </p>
           )}
         </div>
       )}

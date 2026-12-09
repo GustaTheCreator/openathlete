@@ -75,7 +75,7 @@ export const RHFPasswordField = ({
               </Button>
             </div>
             {error?.message && (
-              <p role="alert" className="text-sm text-red-500">
+              <p role="alert" className="text-sm text-destructive-foreground">
                 {error.message}
               </p>
             )}

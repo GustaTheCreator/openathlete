@@ -138,9 +138,9 @@ function LastActivity({ row }: { row: Row }) {
   );
 }
 
-function Actions({ row }: { row: Row }) {
+function Actions({ row, className }: { row: Row; className?: string }) {
   return (
-    <div className="flex items-center">
+    <div className={cn('flex items-center', className)}>
       <Button variant="ghost" size="icon" asChild title={m.view_calendar()}>
         <Link to={athletePath('calendar', row)} aria-label={m.view_calendar()}>
           <Calendar className="h-4 w-4" />
@@ -288,9 +288,11 @@ export function CoachDashboardView() {
                 <col />
                 <col className="w-28" />
                 <col className="w-20" />
-                <col className="w-24" />
+                {/* Fits "Condicionamento/", which cannot wrap */}
+                <col className="w-32" />
                 <col className="w-28" />
-                <col className="w-30" />
+                {/* Four icons in a row, or two by two when space is short */}
+                <col className="w-24 xl:w-40" />
               </colgroup>
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
@@ -343,7 +345,7 @@ export function CoachDashboardView() {
                       <LastActivity row={row} />
                     </td>
                     <td className="px-2 py-3">
-                      <Actions row={row} />
+                      <Actions row={row} className="flex-wrap" />
                     </td>
                   </tr>
                 ))}

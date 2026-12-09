@@ -1,11 +1,11 @@
 # Context
 
-Updated: 2026-12-03
+Updated: 2026-12-04
 
 ## Cycling computer integrations
 
 Magene and iGPSPORT use Intervals.icu as an intermediary (Tourmalet 1.10.0);
-the connector stays hidden until Intervals.icu approves the OAuth application.
+the connector appears once an instance configures it (the Obsidian note records the team instance's state).
 Bryton uses Strava or FIT upload. Remaining activation tasks are in
 `docs/plans/bike-computer-connections.md`.
 
@@ -24,6 +24,14 @@ Wahoo account association shares the provider app quota with background sync. Th
 Built-in AI features and AI agent access are disabled in the installed
 application. The code and persisted data are retained for possible future use.
 
+1.12.1 restores API startup with training-load estimation enabled. In the
+session builder, Quick Add keeps the action clear of the input and zone chips
+wrap on narrow screens. Error text uses the theme's destructive foreground
+token for contrast in both themes. The calendar list no longer carries activity
+records, and the coach table keeps its headers and actions inside their columns.
+A report that screen changes take about 1 s on one coach's phone is still open:
+the cause is not found.
+
 ## End-user guides
 
 Since 1.11.0 only cycling sessions are exported to device providers; other
@@ -33,7 +41,7 @@ Since 1.12.0 the session builder warns, without blocking, when a connected
 device would refuse a workout (`docs/plans/workout-export-validation.md`). The
 same release lets Intervals.icu take zone targets and ranges from 0.
 
-Portuguese coach and athlete guides are available in `docs/guias/guia-treinador.md` and `docs/guias/guia-atleta.md`, with three-page PDF counterparts in `output/pdf/`. At the user's request, they use short instructions, arrow flows and tables, with browser-only computer access and web app installation on Android/iOS. They cover authorized coach invitations and athlete associations, planning, activity sync and feedback. `guia-dispositivos.md` covers device connections. Sources were checked against local 1.8.0 documentation and prior project context; the public login page responded successfully. PDF text and all six page layouts were checked; physical phone installation and real-device sync were not repeated. Device and connector text was revised on 2026-12-03.
+Portuguese coach and athlete guides are available in `docs/guias/guia-treinador.md` and `docs/guias/guia-atleta.md`, with three-page PDF counterparts in `output/pdf/`. At the user's request, they use short instructions, arrow flows and tables, with browser-only computer access and web app installation on Android/iOS. They cover authorized coach invitations and athlete associations, planning, activity sync and feedback. `guia-dispositivos.md` covers account entry and the Garmin, Wahoo, Magene, iGPSPORT and Bryton connections (revised 2026-12-09). Sources were checked against local 1.8.0 documentation and prior project context; the public login page responded successfully. PDF text and all six page layouts were checked; physical phone installation and real-device sync were not repeated. Device and connector text was revised on 2026-12-03.
 
 ## Workflow follow-up
 

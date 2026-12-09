@@ -53,7 +53,7 @@ export function InvitationLinkPanel({ kind, purpose }: Props) {
         <p role="status">{m.creating_invitation_link()}</p>
       ) : createLink.isError ? (
         <div className="space-y-2">
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive-foreground">
             {m.invitation_link_failed()}
           </p>
           <Button type="button" variant="outline" onClick={() => mutate()}>
@@ -89,7 +89,7 @@ export function InvitationLinkPanel({ kind, purpose }: Props) {
             </p>
           )}
           {copyFailed && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-foreground">
               {m.link_copy_failed()}
             </p>
           )}

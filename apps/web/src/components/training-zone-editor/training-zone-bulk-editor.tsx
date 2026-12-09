@@ -497,12 +497,12 @@ export function TrainingZoneBulkEditor({
           {percentageMode &&
             reserveMode &&
             !isValidRestingHeartRate(hrRest, hrMax) && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-foreground">
                 {m.hr_zones_rest_required()}
               </p>
             )}
           {percentageMode && !isValidMaxHeartRate(hrMax) && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-foreground">
               {m.hr_zones_max_required()}
             </p>
           )}
@@ -597,12 +597,12 @@ export function TrainingZoneBulkEditor({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-foreground">
           {error}
         </p>
       )}
       {invalid && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-foreground">
           {m.hr_zones_invalid()}
         </p>
       )}

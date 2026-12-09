@@ -303,7 +303,7 @@ export function ImportFitDialog({ trigger = true, dropped }: Props = {}) {
                         </Button>
                       </>
                     ) : (
-                      <p role="alert" className="text-destructive">
+                      <p role="alert" className="text-destructive-foreground">
                         {error}
                       </p>
                     )}
@@ -357,7 +357,7 @@ export function ImportFitDialog({ trigger = true, dropped }: Props = {}) {
                 </label>
               )}
               {skipped.length > 0 && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-foreground">
                   {m.fit_import_skipped({ files: skipped.join(', ') })}
                 </p>
               )}

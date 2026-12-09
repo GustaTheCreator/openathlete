@@ -20,7 +20,7 @@ import {
 function Invalid() {
   return (
     <div className="space-y-3 text-center" data-oauth-invalid>
-      <CircleAlert className="mx-auto size-10 text-destructive" />
+      <CircleAlert className="mx-auto size-10 text-destructive-foreground" />
       <h1 className="text-xl font-semibold">
         {m.oauth_consent_invalid_title()}
       </h1>

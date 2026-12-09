@@ -146,7 +146,7 @@ export function StepCard({
                 {onDelete && (
                   <DropdownMenuItem
                     onClick={onDelete}
-                    className="text-destructive"
+                    className="text-destructive-foreground"
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
                     {m.workout_step_delete()}
