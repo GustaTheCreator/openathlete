@@ -283,7 +283,7 @@ export function AddAiKeyDialog({ open, onOpenChange, providers }: Props) {
           </Collapsible>
 
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-foreground">
               {error}
             </p>
           )}

@@ -381,7 +381,7 @@ function LineEditor({
         data-step-line-input
       />
       {errors.length > 0 && (
-        <p className="mt-1 text-xs text-destructive">
+        <p className="mt-1 text-xs text-destructive-foreground">
           {issueMessage(errors[0].code, errors[0].text)}
         </p>
       )}

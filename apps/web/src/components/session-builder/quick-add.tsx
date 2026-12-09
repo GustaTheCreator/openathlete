@@ -41,38 +41,40 @@ export const QuickAdd = forwardRef<HTMLInputElement, QuickAddProps>(
 
     return (
       <div className={cn('space-y-1.5', className)}>
-        <div className="relative">
-          <Sparkles className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            ref={ref}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              // Enter adds the steps; it must not submit the event form
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                submit();
-              }
-            }}
-            placeholder={m.builder_quick_placeholder({
-              example: quickExamples(env)[1],
-            })}
-            className="h-11 pl-9 pr-24 font-mono text-sm"
-            aria-label={m.builder_quick_label()}
-            aria-invalid={!!error}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            data-quick-add
-          />
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
+          <div className="relative w-full min-w-0 sm:flex-1">
+            <Sparkles className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              ref={ref}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                // Enter adds the steps; it must not submit the event form
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  submit();
+                }
+              }}
+              placeholder={m.builder_quick_placeholder({
+                example: quickExamples(env)[1],
+              })}
+              className="h-11 pl-9 font-mono text-sm placeholder:truncate"
+              aria-label={m.builder_quick_label()}
+              aria-invalid={!!error}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="done"
+              data-quick-add
+            />
+          </div>
           <Button
             type="button"
             size="sm"
             disabled={!ready}
             onClick={submit}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2"
+            className="max-sm:h-11"
           >
             <CornerDownLeft />
             {m.builder_quick_add()}
@@ -81,7 +83,7 @@ export const QuickAdd = forwardRef<HTMLInputElement, QuickAddProps>(
         <div className="flex min-h-7 flex-wrap items-center gap-1.5 text-xs">
           {result ? (
             error ? (
-              <span className="text-destructive" role="status">
+              <span className="text-destructive-foreground" role="status">
                 {issueMessage(error.code, error.text)}
               </span>
             ) : (

@@ -57,7 +57,7 @@ export function AiUsageSection({ access }: { access: AiAccessDto }) {
               className={cn(
                 'text-sm',
                 hostedQuotaExhausted
-                  ? 'text-destructive'
+                  ? 'text-destructive-foreground'
                   : 'text-muted-foreground',
               )}
             >

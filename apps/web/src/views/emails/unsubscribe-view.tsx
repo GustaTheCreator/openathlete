@@ -86,7 +86,7 @@ export function UnsubscribeView() {
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="text-base text-muted-foreground">{body}</p>
           {(unsubscribe.isError || resubscribe.isError) && !invalid && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-foreground">
               {m.unsubscribe_failed()}
             </p>
           )}

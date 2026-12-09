@@ -236,7 +236,7 @@ export function DroppableFolder({
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setDeleteFolderDialogOpen(true)}
-              className="text-red-600"
+              className="text-destructive-foreground"
             >
               <Trash className="h-4 w-4 mr-2" />
               {m.delete_()}

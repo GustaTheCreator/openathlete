@@ -71,7 +71,7 @@ import {
 } from '../helpers/training-load';
 import { remapZonesForAthlete } from '../helpers/workout-zones';
 import { SOURCE_INCLUDE, copyOf } from './event-copy';
-import { EVENT_INCLUDES } from './event-includes';
+import { EVENT_INCLUDES, EVENT_LIST_INCLUDES } from './event-includes';
 import { WorkoutService } from './workout.service';
 
 type ComparableStep = PlannedWorkoutStep & {
@@ -471,7 +471,7 @@ export class EventService {
           dateFilter,
         ],
       },
-      include: EVENT_INCLUDES,
+      include: EVENT_LIST_INCLUDES,
     });
   }
 

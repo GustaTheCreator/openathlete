@@ -301,7 +301,7 @@ export function CreateEventDialog({ open, onClose, ...rest }: P) {
           <Button
             type="button"
             variant="outline"
-            className="text-destructive max-md:min-h-12"
+            className="text-destructive-foreground max-md:min-h-12"
             // A repeated session asks its scope instead of a confirmation
             onClick={() =>
               isSeriesEvent ? void deleteEvent() : setConfirmDelete(true)

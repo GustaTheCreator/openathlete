@@ -150,3 +150,13 @@ export const EVENT_INCLUDES = {
     },
   },
 };
+
+// Calendar lists drop the best efforts: dozens of rows per activity, only
+// shown on the activity itself, which is read by id with EVENT_INCLUDES
+const { records: _records, ...activityListSelect } =
+  EVENT_INCLUDES.activity.select;
+
+export const EVENT_LIST_INCLUDES = {
+  ...EVENT_INCLUDES,
+  activity: { select: activityListSelect },
+};

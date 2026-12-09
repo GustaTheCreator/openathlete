@@ -283,7 +283,7 @@ function AppStoreSupporterOffer({ analyticsSource, className }: OfferProps) {
             this storefront: say so instead of showing "…" forever */}
         {(prices.isError || (prices.isSuccess && !prices.data[interval])) && (
           <div className="flex flex-col items-center gap-2 text-center">
-            <p className="text-xs text-destructive">
+            <p className="text-xs text-destructive-foreground">
               {m.app_store_products_unavailable()}
             </p>
             <Button

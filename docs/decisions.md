@@ -70,3 +70,9 @@
 2026-12-03 — Check unsaved workouts by running each provider adapter's own payload build (`POST /workout-export/check`), warn without blocking, and return typed codes only — one set of rules for check and export, and no raw provider messages reach the client.
 
 2026-12-03 — Intervals.icu export resolves zone targets: power in watts (% FTP if the workout already uses it), heart rate as % HR max from the athlete's OpenAthlete metric — its workout text has no bpm and takes one power unit per workout.
+
+2026-12-06 — Build device sync as an open-source (AGPL) desktop app first (Tauri; USB, then Bluetooth), mobile later; the API builds the workout FIT and applies the export rules, the client only moves files, and device protocols are clean-room reverse engineering of the maintainers' own Garmin, Wahoo, Magene, Bryton and iGPSPORT devices, one go/no-go gate per brand and transport — keeps one rule set, self-hosting intact and vendor protocol changes isolated to one driver (docs/plans/desktop-device-sync.md).
+
+2026-12-06 — Device sync covers only Bryton, Magene and iGPSPORT; Garmin and Wahoo stay on their existing cloud sync — they already work, and the three others have no direct route today (docs/plans/desktop-device-sync.md).
+
+2026-12-09 — The calendar list (GET /event) omits activity records; only the single-event read returns them — records were 95% of the list payload (429 of 452 KB for 48 activities).

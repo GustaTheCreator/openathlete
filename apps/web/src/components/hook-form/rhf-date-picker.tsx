@@ -46,7 +46,9 @@ export function RHFDatePicker({ name, label, max, min, ...other }: Props) {
               min={min}
             />
             {error && (
-              <p className="text-sm text-red-500 mt-1">{error.message}</p>
+              <p className="text-sm text-destructive-foreground mt-1">
+                {error.message}
+              </p>
             )}
           </>
         )}

@@ -128,7 +128,7 @@ export function ServerSelection({ onCancel }: Props) {
           )}
         </div>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive-foreground">
             {error}
           </p>
         )}
