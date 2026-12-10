@@ -17,7 +17,7 @@ export function AthleteCalendarView({ athleteId }: P) {
     [displayedMonth],
   );
 
-  const { data, isError, isFetching } = useGetMyEventsQuery(
+  const { data, isError, isPending } = useGetMyEventsQuery(
     true,
     athleteId,
     startDate,
@@ -40,7 +40,7 @@ export function AthleteCalendarView({ athleteId }: P) {
         events={data}
         athleteId={athleteId}
         onMonthChange={handleMonthChange}
-        isLoading={isFetching}
+        isLoading={isPending}
       />
     </div>
   );

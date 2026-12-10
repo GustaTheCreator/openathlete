@@ -19,9 +19,10 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 5 * 60 * 1000, // 5 minutes - data is considered fresh for 5 minutes
-      gcTime: 10 * 60 * 1000, // 10 minutes - cache is kept for 10 minutes (formerly cacheTime)
+      // Returning to a screen within the hour renders it at once from cache
+      gcTime: 60 * 60 * 1000,
       refetchOnWindowFocus: false, // Don't refetch when window regains focus
-      refetchOnMount: false, // Don't refetch on mount if data is fresh
+      refetchOnMount: true, // Stale data is shown and refreshed behind it
       refetchOnReconnect: true, // Refetch when network reconnects
     },
   },

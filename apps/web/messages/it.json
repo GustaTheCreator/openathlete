@@ -2448,6 +2448,7 @@
   "link_copied": "Link copiato.",
   "link_copy_failed": "Impossibile copiare. Seleziona e copia il link qui sopra.",
   "retry": "Riprova",
+  "load_failed": "Impossibile caricare i dati.",
   "invitation_preview_title": "Invito a OpenAthlete",
   "invitation_preview_invalid": "Questo invito non è valido, è scaduto o è già stato utilizzato.",
   "invitation_preview_loading": "Verifica dell'invito…",

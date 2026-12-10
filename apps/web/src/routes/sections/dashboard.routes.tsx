@@ -1,5 +1,5 @@
 import { DashboardLayout } from '@/components/layouts';
-import { LoadingScreen } from '@/components/loading-screen';
+import { ScreenSkeleton } from '@/components/screen-skeleton';
 import { AuthGuard } from '@/guards';
 import { SettingsPage } from '@/pages/dashboard/settings';
 import { SummaryPage } from '@/pages/dashboard/summary/athlete';
@@ -137,7 +137,7 @@ export const dashboardRoutes: RouteObject[] = [
     element: (
       <AuthGuard>
         <DashboardLayout>
-          <Suspense fallback={<LoadingScreen />}>
+          <Suspense fallback={<ScreenSkeleton />}>
             <Outlet />
           </Suspense>
         </DashboardLayout>

@@ -1,5 +1,4 @@
 import { clearAuthTokens, getAccessToken } from '@/utils/auth';
-import { QueryClient } from '@tanstack/react-query';
 import axios, { isAxiosError } from 'axios';
 
 import { ConnectorProvider, Event } from '@openathlete/shared';
@@ -330,8 +329,6 @@ client.interceptors.request.use(async (config) => {
 client.interceptors.response.use(undefined, async (error) => {
   if (isAxiosError(error) && error.response?.status === 401) {
     clearAuthTokens();
-    const queryClient = new QueryClient();
-    queryClient.clear();
   }
   // Callers still need the failure: swallowing it made a wrong password look
   // like a broken response, and an unauthorized change like a success.

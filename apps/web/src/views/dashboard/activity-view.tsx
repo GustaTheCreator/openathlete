@@ -3,8 +3,8 @@ import { useGetEventQuery } from '@/api/event';
 import { ActivityValidationAlert } from '@/components/activity-validation-alert';
 import { EventDetails } from '@/components/event-details/event-details';
 import { EventHeading } from '@/components/event-details/event-heading';
+import { ScreenSkeleton } from '@/components/screen-skeleton';
 import { Button } from '@/components/ui/button';
-import { PageLoader } from '@/components/ui/loader';
 import { useAppBar } from '@/hooks/use-app-bar';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { m } from '@/paraglide/messages';
@@ -53,7 +53,7 @@ export function ActivityView({ eventId }: P) {
     }
   };
 
-  if (isPending) return <PageLoader />;
+  if (isPending) return <ScreenSkeleton />;
 
   const found = !isError && event?.type === EVENT_TYPE.ACTIVITY;
 

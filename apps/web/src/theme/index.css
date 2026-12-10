@@ -574,13 +574,13 @@
     font-size: 1rem;
   }
   [data-slot='dialog-content'][data-sheet='bottom'][data-state='open'] {
-    animation: oa-sheet-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) !important;
+    animation: oa-sheet-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
   [data-slot='dialog-content'][data-sheet='bottom'][data-state='closed'] {
     animation: oa-sheet-out 0.2s ease-in !important;
   }
   [data-slot='dialog-content'][data-sheet='full'][data-state='open'] {
-    animation: oa-sheet-in 0.34s cubic-bezier(0.32, 0.72, 0, 1) !important;
+    animation: oa-sheet-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
   [data-slot='dialog-content'][data-sheet='full'][data-state='closed'] {
     animation: oa-sheet-out 0.2s ease-in !important;

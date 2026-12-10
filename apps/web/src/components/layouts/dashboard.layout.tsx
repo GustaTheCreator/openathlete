@@ -1,4 +1,5 @@
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { ChatbotProvider } from '@/contexts/chatbot';
 import { FinderProvider } from '@/contexts/finder';
 import { SpaceConsumer, SpaceProvider } from '@/contexts/space';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -196,15 +197,18 @@ function LayoutContent({ children }: P) {
 export function DashboardLayout({ children }: P) {
   return (
     <SpaceProvider>
-      <SidebarProvider>
-        <TemplateLibrarySidebarProvider>
-          <SharedDndProvider>
-            <FinderProvider>
-              <LayoutContent>{children}</LayoutContent>
-            </FinderProvider>
-          </SharedDndProvider>
-        </TemplateLibrarySidebarProvider>
-      </SidebarProvider>
+      {/* Below the sign-in screen, so another account never gets these chats */}
+      <ChatbotProvider>
+        <SidebarProvider>
+          <TemplateLibrarySidebarProvider>
+            <SharedDndProvider>
+              <FinderProvider>
+                <LayoutContent>{children}</LayoutContent>
+              </FinderProvider>
+            </SharedDndProvider>
+          </TemplateLibrarySidebarProvider>
+        </SidebarProvider>
+      </ChatbotProvider>
     </SpaceProvider>
   );
 }
