@@ -6,11 +6,12 @@ import {
 } from '@/api/messages';
 import { useGetMeQuery } from '@/api/user';
 import { ChatInput } from '@/components/chatbot/chat-input';
+import { LoadError } from '@/components/load-error';
 import { MessageMessages } from '@/components/messages/message-messages';
 import { MessageSearch } from '@/components/messages/message-search';
 import { NewMessageThreadDialog } from '@/components/messages/new-message-thread-dialog';
+import { ScreenSkeleton } from '@/components/screen-skeleton';
 import { Button } from '@/components/ui/button';
-import { PageLoader } from '@/components/ui/loader';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { UnreadBadge } from '@/components/ui/unread-badge';
@@ -52,8 +53,12 @@ export function MessagesPage() {
   >(null);
   const [mobileView, setMobileView] = useState<'list' | 'conversation'>('list');
   const isMobile = useIsMobile();
-  const { data: messageThreads, isLoading: isLoadingMessageThreads } =
-    useGetMessageThreadsQuery();
+  const {
+    data: messageThreads,
+    isLoading: isLoadingMessageThreads,
+    isError: hasThreadsError,
+    refetch: refetchThreads,
+  } = useGetMessageThreadsQuery();
   const createMessageThreadMutation = useCreateMessageThreadMutation();
   const deleteMessageThreadMutation = useDeleteMessageThreadMutation();
   const { data: currentUser } = useGetMeQuery();
@@ -254,7 +259,11 @@ export function MessagesPage() {
   );
 
   if (isLoading) {
-    return <PageLoader />;
+    return <ScreenSkeleton />;
+  }
+
+  if (hasThreadsError && !messageThreads) {
+    return <LoadError onRetry={() => void refetchThreads()} />;
   }
 
   if (isMobile) {

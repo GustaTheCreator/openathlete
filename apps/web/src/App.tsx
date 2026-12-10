@@ -11,7 +11,6 @@ import { ServerSelection } from './components/mobile/server-selection';
 import { StatusBarThemeSync } from './components/status-bar-theme-sync';
 import { Toaster } from './components/ui/sonner';
 import { AuthConsumer, AuthProvider } from './contexts/auth';
-import { ChatbotProvider } from './contexts/chatbot';
 import router from './routes/sections';
 import { onOpenServerSelection } from './utils/mobile-server';
 import { queryClient } from './utils/query-client';
@@ -20,14 +19,12 @@ function AppContent() {
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
-        <ChatbotProvider>
-          <AuthConsumer>
-            <RouterProvider router={router} />
-            <Toaster />
-            <ConsentBanner />
-            <ConsentSync />
-          </AuthConsumer>
-        </ChatbotProvider>
+        <AuthConsumer>
+          <RouterProvider router={router} />
+          <Toaster />
+          <ConsentBanner />
+          <ConsentSync />
+        </AuthConsumer>
       </QueryClientProvider>
     </AuthProvider>
   );

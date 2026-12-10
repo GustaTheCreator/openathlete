@@ -1,4 +1,4 @@
-import { Loader } from '@/components/ui/loader';
+import { SkeletonListItem } from '@/components/ui/skeleton';
 import { m } from '@/paraglide/messages';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -146,11 +146,10 @@ export function CalendarMobileList({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="flex flex-col items-center gap-2">
-          <Loader size="lg" />
-          <p className="text-sm text-muted-foreground">{m.loading()}</p>
-        </div>
+      <div role="status" aria-label={m.loading()} className="min-h-[400px]">
+        {Array.from({ length: 6 }, (_, index) => (
+          <SkeletonListItem key={index} />
+        ))}
       </div>
     );
   }

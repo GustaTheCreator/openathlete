@@ -4,7 +4,7 @@ import { clearAuthTokens, logoutAuthSession } from '@/utils/auth';
 import { isNetworkError } from '@/utils/axios';
 import { signOutFirebase } from '@/utils/firebase-auth';
 import { saveLanguageChoice } from '@/utils/language-choice';
-import { clear } from '@/utils/local-storage';
+import { LAST_USER_ID, clear, getItem, setItem } from '@/utils/local-storage';
 import { initializePushNotifications } from '@/utils/push-notifications';
 import { queryClient } from '@/utils/query-client';
 import { saveTimeZone } from '@/utils/time-zone';
@@ -83,6 +83,14 @@ export function AuthProvider({ children }: Props) {
 
     try {
       const user = await UserAPI.getMe();
+      // A session can expire without a logout: what is still cached or stored
+      // then belongs to the previous account
+      const previousUserId = getItem(LAST_USER_ID);
+      if (previousUserId && previousUserId !== String(user.userId)) {
+        queryClient.clear();
+        clear();
+      }
+      setItem(LAST_USER_ID, String(user.userId));
 
       await saveLanguageChoice(user.language);
       // Not awaited: reminders can wait, the app should not

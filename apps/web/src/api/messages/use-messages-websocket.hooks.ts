@@ -68,7 +68,7 @@ export function useMessagesWebSocket({
     };
     socket.on('activity_notice', onActivityNotice);
 
-    socket.on('new_message', (data: { message: Message }) => {
+    const onSocketMessage = (data: { message: Message }) => {
       if (onNewMessage) {
         onNewMessage(data.message);
       }
@@ -134,9 +134,10 @@ export function useMessagesWebSocket({
           },
         );
       }
-    });
+    };
+    socket.on('new_message', onSocketMessage);
 
-    socket.on('message_updated', (data: { message: Message }) => {
+    const onSocketMessageUpdated = (data: { message: Message }) => {
       if (onMessageUpdated) {
         onMessageUpdated(data.message);
       }
@@ -210,84 +211,86 @@ export function useMessagesWebSocket({
           },
         );
       }
-    });
+    };
+    socket.on('message_updated', onSocketMessageUpdated);
 
-    socket.on(
-      'messages_read',
-      (data: {
-        userId: number;
-        messageThreadId: number;
-        messageIds: number[];
-      }) => {
-        if (onMessagesRead) {
-          onMessagesRead(data);
-        }
-        const { messageThreadId, messageIds } = data;
+    const onSocketMessagesRead = (data: {
+      userId: number;
+      messageThreadId: number;
+      messageIds: number[];
+    }) => {
+      if (onMessagesRead) {
+        onMessagesRead(data);
+      }
+      const { messageThreadId, messageIds } = data;
 
-        // Update messages cache - mark messages as read
-        queryClient.setQueryData<Message[]>(
-          messagesKeys.getThreadMessages(messageThreadId),
-          (oldMessages) => {
-            if (!oldMessages) return undefined;
-            return oldMessages.map((msg) => {
-              if (messageIds.includes(msg.messageId)) {
-                // Add read receipt if not already present
-                const hasReadReceipt = msg.readReceipts?.some(
-                  (rr) => rr.userId === data.userId,
-                );
-                if (!hasReadReceipt) {
-                  return {
-                    ...msg,
-                    readReceipts: [
-                      ...(msg.readReceipts || []),
-                      {
-                        messageReadReceiptId: 0, // Will be set by server
-                        messageId: msg.messageId,
-                        userId: data.userId,
-                        readAt: new Date().toISOString(),
-                      },
-                    ],
-                  };
-                }
+      // Update messages cache - mark messages as read
+      queryClient.setQueryData<Message[]>(
+        messagesKeys.getThreadMessages(messageThreadId),
+        (oldMessages) => {
+          if (!oldMessages) return undefined;
+          return oldMessages.map((msg) => {
+            if (messageIds.includes(msg.messageId)) {
+              // Add read receipt if not already present
+              const hasReadReceipt = msg.readReceipts?.some(
+                (rr) => rr.userId === data.userId,
+              );
+              if (!hasReadReceipt) {
+                return {
+                  ...msg,
+                  readReceipts: [
+                    ...(msg.readReceipts || []),
+                    {
+                      messageReadReceiptId: 0, // Will be set by server
+                      messageId: msg.messageId,
+                      userId: data.userId,
+                      readAt: new Date().toISOString(),
+                    },
+                  ],
+                };
               }
-              return msg;
-            });
-          },
-        );
+            }
+            return msg;
+          });
+        },
+      );
 
-        // Update thread cache - recalculate unread count would require server data
-        // So we invalidate thread to get updated unread count
-        queryClient.invalidateQueries({
-          queryKey: messagesKeys.getThread(messageThreadId),
-        });
+      // Update thread cache - recalculate unread count would require server data
+      // So we invalidate thread to get updated unread count
+      queryClient.invalidateQueries({
+        queryKey: messagesKeys.getThread(messageThreadId),
+      });
 
-        // Update thread list cache - invalidate to get updated unread counts
-        queryClient.invalidateQueries({
-          queryKey: messagesKeys.getUserThreads,
-        });
-      },
-    );
+      // Update thread list cache - invalidate to get updated unread counts
+      queryClient.invalidateQueries({
+        queryKey: messagesKeys.getUserThreads,
+      });
+    };
+    socket.on('messages_read', onSocketMessagesRead);
 
-    socket.on('thread_updated', (data: { messageThreadId: number }) => {
+    const onSocketThreadUpdated = (data: { messageThreadId: number }) => {
       queryClient.invalidateQueries({
         queryKey: messagesKeys.getUserThreads,
       });
       queryClient.invalidateQueries({
         queryKey: messagesKeys.getThread(data.messageThreadId),
       });
-    });
+    };
+    socket.on('thread_updated', onSocketThreadUpdated);
 
-    socket.on('thread_created', () => {
+    const onSocketThreadCreated = () => {
       queryClient.invalidateQueries({
         queryKey: messagesKeys.getUserThreads,
       });
-    });
+    };
+    socket.on('thread_created', onSocketThreadCreated);
 
-    socket.on('message_error', (data: { error: string }) => {
+    const onSocketError = (data: { error: string }) => {
       if (onError) {
         onError(data.error);
       }
-    });
+    };
+    socket.on('message_error', onSocketError);
 
     if (socket.connected) {
       socket.emit('subscribe_inbox');
@@ -309,12 +312,12 @@ export function useMessagesWebSocket({
       socket.off('disconnect', onDisconnect);
       socket.off('connect_error', onDisconnect);
       socket.off('activity_notice', onActivityNotice);
-      socket.off('new_message');
-      socket.off('message_updated');
-      socket.off('messages_read');
-      socket.off('thread_updated');
-      socket.off('thread_created');
-      socket.off('message_error');
+      socket.off('new_message', onSocketMessage);
+      socket.off('message_updated', onSocketMessageUpdated);
+      socket.off('messages_read', onSocketMessagesRead);
+      socket.off('thread_updated', onSocketThreadUpdated);
+      socket.off('thread_created', onSocketThreadCreated);
+      socket.off('message_error', onSocketError);
       connectingRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

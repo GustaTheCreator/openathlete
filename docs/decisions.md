@@ -76,3 +76,5 @@
 2026-12-06 — Device sync covers only Bryton, Magene and iGPSPORT; Garmin and Wahoo stay on their existing cloud sync — they already work, and the three others have no direct route today (docs/plans/desktop-device-sync.md).
 
 2026-12-09 — The calendar list (GET /event) omits activity records; only the single-event read returns them — records were 95% of the list payload (429 of 452 KB for 48 activities).
+
+2026-12-10 — Cached queries live 60 min and refresh on mount when older than 5 min; a different account signing in empties the query cache and local storage — returning to a screen renders at once, and an expired session must not leak data to the next account.

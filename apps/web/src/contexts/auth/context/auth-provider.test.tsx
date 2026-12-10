@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { queryClient } from '@/utils/query-client';
 import { AxiosError } from 'axios';
 import { act } from 'react';
 import { type Root, createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useAuthContext } from '../hooks';
 import { AuthConsumer } from './auth-consumer';
 import { AuthProvider } from './auth-provider';
 
@@ -32,6 +34,7 @@ describe('auth start without a connection', () => {
   let root: Root;
   beforeEach(() => {
     api.getMe.mockReset();
+    localStorage.clear();
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -89,5 +92,32 @@ describe('auth start without a connection', () => {
     );
     await start();
     expect(text()).toBe('app');
+  });
+
+  it('drops cached data when another account signs in', async () => {
+    let signIn: () => Promise<void> = async () => {};
+    function Probe() {
+      signIn = useAuthContext().initialize;
+      return null;
+    }
+    api.getMe.mockResolvedValue(user);
+    await act(async () =>
+      root.render(
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>,
+      ),
+    );
+
+    queryClient.setQueryData(['events'], ['private']);
+    localStorage.setItem('chat', 'private');
+    await act(() => signIn());
+    expect(queryClient.getQueryData(['events'])).toEqual(['private']);
+
+    // An expired session leaves the cache behind; the next login is someone else
+    api.getMe.mockResolvedValue({ ...user, userId: 2 });
+    await act(() => signIn());
+    expect(queryClient.getQueryData(['events'])).toBeUndefined();
+    expect(localStorage.getItem('chat')).toBeNull();
   });
 });

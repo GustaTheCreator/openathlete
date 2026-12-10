@@ -32,6 +32,12 @@ records, and the coach table keeps its headers and actions inside their columns.
 A report that screen changes take about 1 s on one coach's phone is still open:
 the cause is not found.
 
+1.12.2 makes the web app feel faster: skeletons replace spinners, failed loads
+offer a retry, buttons react to touch, and query data stays cached for 60 minutes
+and refreshes on mount. Signing in as a different account clears the previous
+account's cached data and chats. These changes are not a proven fix for the 1 s
+report above; a performance profile from that phone is still missing.
+
 ## End-user guides
 
 Since 1.11.0 only cycling sessions are exported to device providers; other
