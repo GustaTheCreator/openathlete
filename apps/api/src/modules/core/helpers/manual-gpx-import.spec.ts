@@ -217,6 +217,58 @@ describe('prepareManualGpx', () => {
     expectCode(() => prepareManualGpx(gpx([run(0, 1)])), 'GPX_NO_TIME');
   });
 
+  it('reads only the first track that has points', () => {
+    const text = (points: Point[]) => gpx([points], { type: 'running' });
+    const [, first] = /(<trk>.*<\/trk>)/s.exec(text(run(0, 3)).toString())!;
+    const second = first.replace(/running/, 'hiking');
+    const file = text(run(0, 3))
+      .toString()
+      .replace(first, `<trk><name>Empty</name></trk>${first}${second}`);
+    const result = prepareManualGpx(Buffer.from(file));
+    expect(uncompressActivityStream(result.details.stream).time).toEqual([
+      0, 10, 20,
+    ]);
+    expect(result.activity.sport).toBe('RUNNING');
+  });
+
+  it.each(['ns3', 'gpxtpx', 'x'])('reads sensors under the prefix %s', (ns) => {
+    const points = run(0, 3).map((p) => ({ ...p, cad: 85 }));
+    const stream = uncompressActivityStream(
+      prepareManualGpx(gpx([points], { ns })).details.stream,
+    );
+    expect(stream.heartrate).toEqual([140, 140, 140]);
+    expect(stream.cadence).toEqual([85, 85, 85]);
+  });
+
+  it('skips a point without a time', () => {
+    const points = run(0, 4);
+    points[2].at = undefined;
+    const stream = uncompressActivityStream(
+      prepareManualGpx(gpx([points])).details.stream,
+    );
+    expect(stream.time).toEqual([0, 10, 30]);
+    expect(stream.latlng).toHaveLength(3);
+  });
+
+  it('reads a file with a byte order mark and accented text', () => {
+    const file = `\uFEFF${gpx([run(0, 3)], { type: 'running' })
+      .toString()
+      .replace('Rodaje', 'Séries à tarde, São João')}`;
+    const result = prepareManualGpx(Buffer.from(file));
+    expect(result.activity.sport).toBe('RUNNING');
+    expect(uncompressActivityStream(result.details.stream).time).toHaveLength(
+      3,
+    );
+  });
+
+  it('refuses a truncated file', () => {
+    const file = gpx([run(0, 5)]).toString();
+    expectCode(
+      () => prepareManualGpx(Buffer.from(file.slice(0, file.length * 0.6))),
+      'GPX_INVALID',
+    );
+  });
+
   it('refuses files that are not GPX, future activities and huge tracks', () => {
     expectCode(() => prepareManualGpx(Buffer.from('not xml <')), 'GPX_INVALID');
     expectCode(

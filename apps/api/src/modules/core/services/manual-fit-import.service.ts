@@ -22,14 +22,10 @@ import { AuthUser } from '../../auth/decorators/user.decorator';
 import { PrismaService } from '../../prisma/services/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 import { uncompressActivityStream } from '../helpers/activity-stream';
-import {
-  MAX_MANUAL_FIT_BYTES,
-  prepareManualFit,
-} from '../helpers/manual-fit-import';
-import { prepareManualGpx } from '../helpers/manual-gpx-import';
-import { prepareManualTcx } from '../helpers/manual-tcx-import';
-import { FitParserStrategy } from '../helpers/strategies/fit-parser.strategy';
+import { MAX_MANUAL_FIT_BYTES } from '../helpers/manual-fit-import';
+import { FileFormat, PreparedActivity } from '../helpers/prepare-manual-file';
 import { ActivityDuplicateService } from './activity-duplicate.service';
+import { ManualFileParserService } from './manual-file-parser.service';
 
 export type ManualFitFile = {
   originalname: string;
@@ -37,18 +33,13 @@ export type ManualFitFile = {
   buffer: Buffer;
 };
 
-type FileFormat = 'FIT' | 'GPX' | 'TCX';
-type PreparedActivity =
-  | ReturnType<typeof prepareManualFit>
-  | ReturnType<typeof prepareManualGpx>
-  | ReturnType<typeof prepareManualTcx>;
-
 @Injectable()
 export class ManualFitImportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly queue: QueueService,
     private readonly duplicates: ActivityDuplicateService,
+    private readonly parser: ManualFileParserService,
     @Optional() private readonly emitter?: EventEmitter2,
   ) {}
 
@@ -80,17 +71,7 @@ export class ManualFitImportService {
   async import(user: AuthUser, file: ManualFitFile | undefined, name: string) {
     const athlete = await this.ownAthlete(user);
     this.checkFile(file, 'FIT');
-    let fit: ReturnType<typeof prepareManualFit>;
-    try {
-      fit = prepareManualFit(
-        await new FitParserStrategy().parse(
-          Uint8Array.from(file.buffer).buffer,
-        ),
-      );
-    } catch (error) {
-      if (error instanceof BadRequestException) throw error;
-      throw new BadRequestException('FIT_INVALID');
-    }
+    const fit = await this.parser.parse('FIT', file.buffer);
     return this.save(athlete, fit, file, name, 'FIT');
   }
 
@@ -106,13 +87,8 @@ export class ManualFitImportService {
   ) {
     const athlete = await this.ownAthlete(user);
     this.checkFile(file, 'GPX');
-    return this.save(
-      athlete,
-      prepareManualGpx(file.buffer, sport),
-      file,
-      name,
-      'GPX',
-    );
+    const gpx = await this.parser.parse('GPX', file.buffer, sport);
+    return this.save(athlete, gpx, file, name, 'GPX');
   }
 
   /**
@@ -127,13 +103,7 @@ export class ManualFitImportService {
   ) {
     const athlete = await this.ownAthlete(user);
     this.checkFile(file, 'TCX');
-    let tcx: ReturnType<typeof prepareManualTcx>;
-    try {
-      tcx = prepareManualTcx(file.buffer, sport);
-    } catch (error) {
-      if (error instanceof BadRequestException) throw error;
-      throw new BadRequestException('TCX_INVALID');
-    }
+    const tcx = await this.parser.parse('TCX', file.buffer, sport);
     return this.save(athlete, tcx, file, name, 'TCX');
   }
 

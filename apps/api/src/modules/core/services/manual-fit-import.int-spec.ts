@@ -8,8 +8,10 @@ import { AuthUser } from 'src/modules/auth/decorators/user.decorator';
 import { PrismaService } from 'src/modules/prisma/services/prisma.service';
 import { QueueService } from 'src/modules/queue/queue.service';
 
+import { prepareManualFile } from '../helpers/prepare-manual-file';
 import { ActivityDuplicateService } from './activity-duplicate.service';
 import { EventService } from './event.service';
+import { ManualFileParserService } from './manual-file-parser.service';
 import { ManualFitImportService } from './manual-fit-import.service';
 
 // An ESM package Jest cannot load, pulled in by the FIT import; unused here
@@ -53,6 +55,7 @@ describe('manual imports at the same moment (PostgreSQL)', () => {
         addActivityProcessingJob: jest.fn().mockResolvedValue(undefined),
       } as unknown as QueueService,
       new ActivityDuplicateService(prisma, events, {} as never),
+      { parse: prepareManualFile } as unknown as ManualFileParserService,
     );
   });
 

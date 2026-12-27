@@ -68,6 +68,11 @@ The historical signup 500 has no retained internal exception and remains unattri
 another one, the same week included. Created, copied and template sessions
 appear only on their athlete's cached calendar.
 
+1.13.1 parses manual FIT, GPX and TCX files in a worker thread, so a large one
+no longer keeps the API from answering others. Limits, stored data and error
+codes stay the same, except that a GPX file the reader cannot handle now
+answers `GPX_INVALID` instead of a 500.
+
 ## Current delivery
 
 Tourmalet 1.7.2 addressed the 20 findings from the November code audit: atomic calendar writes, bounded logout, coordinated device exports, explicit public account contracts, scoped calendar caches, module boundaries, shared calculations and unused-code removal. These changes remain included in this source. See [audit follow-up](.github/docs/CODE-AUDIT-2026-11.md) and [decisions](docs/decisions.md).

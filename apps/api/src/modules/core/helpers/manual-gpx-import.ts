@@ -1,6 +1,3 @@
-import { parseGPXWithCustomParser } from '@we-gold/gpxjs';
-import { DOMParser } from 'xmldom-qsa';
-
 import { BadRequestException } from '@nestjs/common';
 
 import {
@@ -21,18 +18,10 @@ import {
   trackMovingTime,
   trackPosition,
 } from './manual-track-import';
+import { GpxPoint, readGpx } from './read-gpx';
 
 /** Same limits as manual FIT files. */
 export const MAX_MANUAL_GPX_POINTS = MAX_MANUAL_TRACK_POINTS;
-
-type GpxPoint = {
-  latitude?: unknown;
-  longitude?: unknown;
-  elevation?: unknown;
-  time?: unknown;
-  extensions?: Record<string, unknown>;
-};
-type GpxTrack = { type?: unknown; points?: GpxPoint[] };
 
 // <type> values written by Garmin, Strava, Komoot, Wahoo and others.
 const GPX_SPORTS: Record<string, SPORT_TYPE> = {
@@ -110,32 +99,25 @@ export function gpxSport(type: unknown): SPORT_TYPE | undefined {
  * computed from the track. `sport` overrides the sport the file declares.
  */
 export function prepareManualGpx(buffer: Buffer, sport?: SPORT_TYPE) {
-  let tracks: GpxTrack[];
-  let routes: unknown[];
+  let file: ReturnType<typeof readGpx>;
   try {
-    const [parsed, error] = parseGPXWithCustomParser(
-      buffer.toString('utf-8'),
-      (text) => new DOMParser().parseFromString(text, 'text/xml'),
-    );
-    if (error || !parsed) throw error;
-    tracks = (parsed.tracks ?? []) as GpxTrack[];
-    routes = parsed.routes ?? [];
+    file = readGpx(buffer.toString('utf-8'));
   } catch {
     throw new BadRequestException('GPX_INVALID');
   }
   // The first track, all its segments. A route alone is a plan, not an activity.
-  const track = tracks.find((item) => item.points?.length);
+  const track = file.tracks.find((item) => item.points.length);
   if (!track) {
     throw new BadRequestException(
-      routes.length ? 'GPX_NO_TIME' : 'GPX_INVALID',
+      file.routes.length ? 'GPX_NO_TIME' : 'GPX_INVALID',
     );
   }
-  if (track.points!.length > MAX_MANUAL_GPX_POINTS)
+  if (track.points.length > MAX_MANUAL_GPX_POINTS)
     throw new BadRequestException('GPX_LIMIT');
 
   // Timed points in order; a point going back in time is a recording glitch.
   const points: { at: number; point: GpxPoint }[] = [];
-  for (const point of track.points!) {
+  for (const point of track.points) {
     const at = toTimestamp(point.time);
     if (at === null) continue;
     if (points.length && at < points[points.length - 1].at) continue;
