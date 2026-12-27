@@ -38,6 +38,11 @@ and refreshes on mount. Signing in as a different account clears the previous
 account's cached data and chats. These changes are not a proven fix for the 1 s
 report above; a performance profile from that phone is still missing.
 
+1.12.3 keeps heart rate, cadence, power and altitude from FIT and GPX files that
+miss some readings; before, one missing reading removed the whole series (Garmin)
+or shifted it in time (Wahoo). Activities imported earlier are not repaired: their
+files must be fetched again.
+
 ## End-user guides
 
 Since 1.11.0 only cycling sessions are exported to device providers; other

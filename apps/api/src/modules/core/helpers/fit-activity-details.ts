@@ -16,8 +16,8 @@ export function buildFitActivityDetails(parsed: ActivityParseResult) {
       ))
   )
     throw new Error('Invalid FIT timeline');
-  // The existing parser omits missing samples. Never align a shortened sensor
-  // series against the complete time axis; omit that channel instead.
+  // Never align a shortened series against the complete time axis; omit that
+  // channel instead.
   let incomplete = false;
   for (const key of Object.keys(stream) as (keyof ActivityStream)[]) {
     if (key !== 'time' && stream[key]?.length !== stream.time?.length) {

@@ -9,6 +9,7 @@ import {
 } from '../activity-parser.interface';
 import {
   calculateDistance,
+  fillGaps,
   getFromExtensions,
   toNumber,
   toTimestamp,
@@ -80,10 +81,10 @@ export class GpxParserStrategy implements ActivityParser {
 
     const time: number[] = [];
     const latlng: number[][] = [];
-    const altitude: number[] = [];
-    const heartrate: number[] = [];
-    const cadence: number[] = [];
-    const watts: number[] = [];
+    const altitude: (number | null)[] = [];
+    const heartrate: (number | null)[] = [];
+    const cadence: (number | null)[] = [];
+    const watts: (number | null)[] = [];
     const distance: number[] = [];
 
     const startTimestamp = toTimestamp(points[0]?.time);
@@ -123,30 +124,22 @@ export class GpxParserStrategy implements ActivityParser {
       }
 
       const alt = toNumber(point.elevation ?? point.ele ?? point.altitude);
-      if (alt !== null) {
-        altitude.push(alt);
-      }
+      altitude.push(alt);
 
       const hr =
         getFromExtensions(point.extensions, ['gpxtpx:hr', 'hr']) ??
         toNumber(point.hr);
-      if (hr !== null) {
-        heartrate.push(hr);
-      }
+      heartrate.push(hr);
 
       const cad =
         getFromExtensions(point.extensions, ['gpxtpx:cad', 'cad', 'cadence']) ??
         toNumber(point.cadence);
-      if (cad !== null) {
-        cadence.push(cad);
-      }
+      cadence.push(cad);
 
       const power =
         getFromExtensions(point.extensions, ['power', 'gpxtpx:power']) ??
         toNumber(point.power);
-      if (power !== null) {
-        watts.push(power);
-      }
+      watts.push(power);
     }
 
     const stream: ActivityStream = {};
@@ -157,17 +150,16 @@ export class GpxParserStrategy implements ActivityParser {
     if (latlng.length) {
       stream.latlng = latlng;
     }
-    if (altitude.length) {
-      stream.altitude = altitude;
-    }
-    if (heartrate.length) {
-      stream.heartrate = heartrate;
-    }
-    if (cadence.length) {
-      stream.cadence = cadence;
-    }
-    if (watts.length) {
-      stream.watts = watts;
+    // A sample without a reading keeps its place, so every series stays aligned
+    // with time. 0 is how the app marks a sensor that did not read.
+    const channels = {
+      altitude: fillGaps(altitude),
+      heartrate: fillGaps(heartrate, 0),
+      cadence: fillGaps(cadence, 0),
+      watts: fillGaps(watts, 0),
+    };
+    for (const [key, values] of Object.entries(channels)) {
+      if (values) stream[key as keyof typeof channels] = values;
     }
     if (distance.length) {
       stream.distance = distance;

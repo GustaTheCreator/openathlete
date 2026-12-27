@@ -9,6 +9,7 @@ import {
   estimatePlannedTrimp,
   getHeartRateProfile,
   getUtcWeekStart,
+  hasSteadyHeartrate,
   startOfUtcDay,
   toUtcDateKey,
 } from './training-load';
@@ -66,6 +67,14 @@ describe('calculateTrimpFromAverage', () => {
 
   it('returns 0 when average HR is at or below resting HR', () => {
     expect(calculateTrimpFromAverage(50, 3600, HR_MAX, HR_REST).value).toBe(0);
+  });
+});
+
+describe('hasSteadyHeartrate', () => {
+  it('accepts short dropouts and refuses long ones', () => {
+    expect(hasSteadyHeartrate([0, ...Array(9).fill(150)])).toBe(true);
+    expect(hasSteadyHeartrate([0, 0, ...Array(8).fill(150)])).toBe(false);
+    expect(hasSteadyHeartrate([])).toBe(false);
   });
 });
 
