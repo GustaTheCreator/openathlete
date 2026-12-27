@@ -64,6 +64,10 @@ The responsive statistics benchmark kept all 90 per-run width assertions across 
 
 The historical signup 500 has no retained internal exception and remains unattributed. A local 140-request signup stress run passed; future HTTP failures get an opaque correlation ID and safe route/status/code metadata. CI now fails on flaky retries. Do not describe the historical failure as fixed without a reproduction and regression proof.
 
+1.13.0 lets a coach copy a week or a session from one athlete and paste it on
+another one, the same week included. Created, copied and template sessions
+appear only on their athlete's cached calendar.
+
 ## Current delivery
 
 Tourmalet 1.7.2 addressed the 20 findings from the November code audit: atomic calendar writes, bounded logout, coordinated device exports, explicit public account contracts, scoped calendar caches, module boundaries, shared calculations and unused-code removal. These changes remain included in this source. See [audit follow-up](.github/docs/CODE-AUDIT-2026-11.md) and [decisions](docs/decisions.md).
@@ -85,7 +89,3 @@ No schema migration is required. Follow the [deployment guide](.github/docs/DEPL
 External provider calls cannot be made transactional. A crash or lost lease after remote acceptance can leave an ambiguous/repeated/orphaned plan; finite request timeouts and existing reconciliation limit this. Real-device sends were not part of this audit validation.
 
 `tourmalet` is stable; `main` is divergent upstream. Keep secrets and private operational records outside the public repository. Preserve the migration allowlist and rollback behavior.
-
-1.13.0 lets a coach copy a week or a session from one athlete and paste it on
-another one, the same week included. Created, copied and template sessions
-appear only on their athlete's cached calendar.
