@@ -266,7 +266,7 @@ test("a coach copies an athlete's week onto another athlete, and leaves the firs
   await page.getByRole('menuitem', { name: 'Copy the week' }).click();
 
   // To the other athlete inside the app: a reload would empty the clipboard
-  await page.getByRole('link', { name: 'Coach dashboard' }).first().click();
+  await page.locator('a[href="/dashboard/coach"]').first().click();
   await page
     .locator('[data-coach-table] tr', { hasText: 'Second Athlete' })
     .getByTitle('View calendar')
