@@ -1,16 +1,13 @@
 import {
   MutationOptions,
-  QueryClient,
-  QueryKey,
   QueryOptions,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 
-import { Event, ShiftEventsDto } from '@openathlete/shared';
+import { CopyEventsDto, Event, ShiftEventsDto } from '@openathlete/shared';
 
-import { athleteKeys } from '../athlete/athlete.keys';
 import {
   invalidateTrainingLoadQueries,
   trainingLoadKeys,
@@ -18,55 +15,24 @@ import {
 import { EventAPI } from './event.api';
 import { eventKeys } from './event.keys';
 import {
+  EventInsertion,
+  EventsSnapshot,
+  confirmInsertedEvent,
+  insertEventInCache,
+  isPlanned,
   linkActivityInEvents,
+  restoreCachedEvents,
   shiftEventsInCache,
   unlinkActivityInEvents,
+  updateCachedEvents,
 } from './events.cache';
-
-type CreateEventContext = {
-  previousQueries: Map<unknown[], unknown>;
-  tempId: number;
-};
-
-function eventMatchesQueryScope(
-  event: Event,
-  queryKey: QueryKey,
-  queryClient: QueryClient,
-): boolean | undefined {
-  if (queryKey[1] === true) {
-    const queryAthleteId = queryKey[2];
-    if (typeof queryAthleteId === 'number') {
-      return event.athleteId === queryAthleteId;
-    }
-    const coachedAthletes = queryClient.getQueryData<{ athleteId: number }[]>([
-      athleteKeys.getCoachedAthletes,
-    ]);
-    return coachedAthletes?.some(
-      (athlete) => athlete.athleteId === event.athleteId,
-    );
-  }
-
-  const myAthlete = queryClient.getQueryData<{ athleteId: number }>([
-    athleteKeys.getMyAthlete,
-  ]);
-  return myAthlete ? event.athleteId === myAthlete.athleteId : undefined;
-}
-
-function eventOverlapsQueryRange(event: Event, queryKey: QueryKey): boolean {
-  const startDate = queryKey[3] as Date | undefined;
-  const endDate = queryKey[4] as Date | undefined;
-  return (
-    (!startDate || event.endDate >= startDate) &&
-    (!endDate || event.startDate <= endDate)
-  );
-}
 
 export const useCreateEventMutation = (
   opt?: MutationOptions<
     Awaited<ReturnType<typeof EventAPI.createEvent>>,
     Error,
     Parameters<typeof EventAPI.createEvent>[0],
-    CreateEventContext
+    EventInsertion
   >,
 ) => {
   const queryClient = useQueryClient();
@@ -74,100 +40,23 @@ export const useCreateEventMutation = (
     Awaited<ReturnType<typeof EventAPI.createEvent>>,
     Error,
     Parameters<typeof EventAPI.createEvent>[0],
-    CreateEventContext
+    EventInsertion
   >({
     ...opt,
     mutationFn: EventAPI.createEvent,
-    onMutate: async (variables) => {
-      // Cancel any outgoing refetches to avoid overwriting optimistic update
-      await queryClient.cancelQueries({
-        queryKey: [eventKeys.getMyEvents],
-      });
-
-      // Snapshot all previous query states for rollback
-      const previousQueries = new Map();
-      queryClient
-        .getQueriesData({ queryKey: [eventKeys.getMyEvents] })
-        .forEach(([queryKey, data]) => {
-          previousQueries.set(queryKey, data);
-        });
-
-      // Generate a temporary negative ID
-      const tempId = -(Math.abs(Date.now()) % 1000000);
-
-      // Create optimistic event from the input data
-      const optimisticEvent: Event = {
-        eventId: tempId,
-        ...variables,
-        startDate: new Date(variables.startDate),
-        endDate: new Date(variables.endDate),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      } as Event;
-
-      // Update only cached windows and athlete scopes that can contain it.
-      previousQueries.forEach((_data, queryKey) => {
-        const old = queryClient.getQueryData<Event[]>(queryKey);
-        if (
-          old &&
-          eventMatchesQueryScope(optimisticEvent, queryKey, queryClient) ===
-            true &&
-          eventOverlapsQueryRange(optimisticEvent, queryKey) &&
-          !old.some((event) => event.eventId === tempId)
-        ) {
-          queryClient.setQueryData(queryKey, [...old, optimisticEvent]);
-        }
-      });
-
-      return { previousQueries, tempId };
+    onMutate: (variables) =>
+      insertEventInCache(
+        queryClient,
+        () => variables as Omit<Event, 'eventId'>,
+      ),
+    onError: (error, variables, insertion, context) => {
+      restoreCachedEvents(queryClient, insertion);
+      opt?.onError?.(error, variables, insertion, context);
     },
-    onError: (_error, _variables, context) => {
-      // Rollback on error - restore all previous query states
-      if (context?.previousQueries) {
-        context.previousQueries.forEach((data, queryKey) => {
-          queryClient.setQueryData(queryKey, data);
-        });
-      }
-    },
-    onSuccess: (data, variables, context, _unused) => {
-      // context (3rd param) is what onMutate returns
-      const ctx = context as CreateEventContext | undefined;
-
-      // First, update the cache with the real event
-      ctx?.previousQueries.forEach((_previous, queryKey) => {
-        const old = queryClient.getQueryData<Event[]>(queryKey);
-        if (!old) return;
-        const withoutCreatedEvent = old.filter(
-          (event) =>
-            event.eventId !== ctx.tempId && event.eventId !== data.eventId,
-        );
-        const matchesScope = eventMatchesQueryScope(
-          data,
-          queryKey,
-          queryClient,
-        );
-        const overlapsRange = eventOverlapsQueryRange(data, queryKey);
-        if (matchesScope === undefined && overlapsRange) {
-          void queryClient.invalidateQueries({ queryKey });
-        }
-        queryClient.setQueryData(
-          queryKey,
-          matchesScope === true && overlapsRange
-            ? [...withoutCreatedEvent, data]
-            : withoutCreatedEvent,
-        );
-      });
-
-      // Also set the individual event query
-      queryClient.setQueryData<Event>([eventKeys.getEvent, data.eventId], data);
-
-      opt?.onSuccess?.(data, variables, context, _unused);
-
-      // Don't invalidate immediately - the cache already has the real data
-      // from setQueriesData. The invalidation would trigger a refetch that could
-      // return stale data if the server hasn't fully committed yet.
+    onSuccess: (data, variables, insertion, context) => {
+      confirmInsertedEvent(queryClient, insertion, data);
+      opt?.onSuccess?.(data, variables, insertion, context);
       invalidateTrainingLoadQueries(queryClient);
-      // Let the natural staleTime (5 min) handle eventual sync.
     },
   });
 };
@@ -470,36 +359,6 @@ export const useDeleteEventMutation = (
   });
 };
 
-type EventsSnapshot = { previousEvents: [QueryKey, Event[] | undefined][] };
-
-/**
- * Applies a change to every cached list of events at once, and returns them
- * as they were, to roll back if the request fails.
- */
-async function updateCachedEvents(
-  queryClient: QueryClient,
-  update: (events: Event[]) => Event[],
-): Promise<EventsSnapshot> {
-  await queryClient.cancelQueries({ queryKey: [eventKeys.getMyEvents] });
-  const previousEvents = queryClient.getQueriesData<Event[]>({
-    queryKey: [eventKeys.getMyEvents],
-  });
-  queryClient.setQueriesData<Event[]>(
-    { queryKey: [eventKeys.getMyEvents] },
-    (events) => events && update(events),
-  );
-  return { previousEvents };
-}
-
-function restoreCachedEvents(
-  queryClient: QueryClient,
-  snapshot: EventsSnapshot | undefined,
-) {
-  snapshot?.previousEvents.forEach(([queryKey, events]) =>
-    queryClient.setQueryData(queryKey, events),
-  );
-}
-
 /** Links an activity to a session, shown at once in the calendar */
 export const useSetRelatedActivityMutation = (
   opt?: MutationOptions<
@@ -625,7 +484,7 @@ export const useCopyEventsMutation = (
   opt?: MutationOptions<
     Awaited<ReturnType<typeof EventAPI.copyEvents>>,
     Error,
-    ShiftEventsDto
+    CopyEventsDto
   >,
 ) => {
   const queryClient = useQueryClient();
@@ -692,166 +551,35 @@ export const useDuplicateEventMutation = (
     Awaited<ReturnType<typeof EventAPI.duplicateEvent>>,
     Error,
     Parameters<typeof EventAPI.duplicateEvent>[0],
-    { previousQueries: Map<unknown[], unknown>; tempId?: number }
+    EventInsertion
   >,
 ) => {
   const queryClient = useQueryClient();
   return useMutation({
     ...opt,
     mutationFn: EventAPI.duplicateEvent,
-    onMutate: async (variables) => {
-      // Cancel any outgoing refetches to avoid overwriting optimistic update
-      await queryClient.cancelQueries({
-        queryKey: [eventKeys.getMyEvents],
-      });
-
-      // Snapshot all previous query states for rollback
-      const previousQueries = new Map();
-      queryClient
-        .getQueriesData({ queryKey: [eventKeys.getMyEvents] })
-        .forEach(([queryKey, data]) => {
-          previousQueries.set(queryKey, data);
-        });
-
-      // Find the source event to duplicate from any of the cached queries
-      let sourceEvent: Event | undefined;
-      queryClient
-        .getQueriesData<Event[]>({ queryKey: [eventKeys.getMyEvents] })
-        .forEach(([, data]) => {
-          if (!sourceEvent && data) {
-            sourceEvent = data.find((e) => e.eventId === variables.eventId);
-          }
-        });
-
-      // Generate a temporary negative ID that won't conflict with real IDs
-      // This will be replaced by the server response
-      const tempId = sourceEvent
-        ? -(Math.abs(Date.now()) % 1000000)
-        : undefined; // Negative number within INT4 range
-
-      if (sourceEvent && tempId) {
-        // Create optimistic duplicate event
-        const duplicatedEvent: Event = {
-          ...sourceEvent,
-          eventId: tempId, // Temporary negative ID (will be replaced by server response)
-          startDate: variables.body?.startDate
-            ? new Date(variables.body.startDate)
-            : sourceEvent.startDate,
-          endDate: variables.body?.endDate
-            ? new Date(variables.body.endDate)
-            : sourceEvent.endDate,
+    onMutate: ({ eventId, body }) =>
+      insertEventInCache(queryClient, (cached) => {
+        const source = cached.find((event) => event.eventId === eventId);
+        if (!source) return undefined;
+        return {
+          ...source,
+          ...body,
+          // A copy of a done session is still to do
+          ...(isPlanned(source) && {
+            relatedActivity: undefined,
+            relatedActivityId: null,
+          }),
         } as Event;
-
-        // Optimistically add the duplicated event to all getMyEvents queries
-        queryClient.setQueriesData<Event[]>(
-          { queryKey: [eventKeys.getMyEvents] },
-          (old) => {
-            if (!old) return old;
-            // Only add if the source event exists in this query
-            if (old.some((e) => e.eventId === variables.eventId)) {
-              return [...old, duplicatedEvent];
-            }
-            return old;
-          },
-        );
-      }
-
-      // Return context with previous values for rollback
-      return { previousQueries, tempId };
+      }),
+    onError: (error, variables, insertion, context) => {
+      restoreCachedEvents(queryClient, insertion);
+      opt?.onError?.(error, variables, insertion, context);
     },
-    onError: (_error, _variables, context) => {
-      // Rollback on error - restore all previous query states
-      if (context?.previousQueries) {
-        context.previousQueries.forEach((data, queryKey) => {
-          queryClient.setQueryData(queryKey, data);
-        });
-      }
-      // User's onError will be called via the spread ...opt
-    },
-    onSuccess: (data, variables, onMutateResult, context) => {
-      // Replace the temporary event with the real one from the server
-      // This MUST happen before invalidation to ensure the real ID is in the cache
-      const ctx = context as unknown as
-        | { previousQueries: Map<unknown[], unknown>; tempId?: number }
-        | undefined;
-      if (ctx?.tempId) {
-        // Replace in all getMyEvents queries - remove temp event and ensure real event is present
-        queryClient.setQueriesData<Event[]>(
-          { queryKey: [eventKeys.getMyEvents] },
-          (old) => {
-            if (!old) return [data];
-            // Remove the temporary event (if it exists)
-            const filtered = old.filter((e) => e.eventId !== ctx.tempId);
-            // Check if real event already exists
-            const existingIndex = filtered.findIndex(
-              (e) => e.eventId === data.eventId,
-            );
-            if (existingIndex !== -1) {
-              // Update existing event
-              const updated = [...filtered];
-              updated[existingIndex] = data;
-              return updated;
-            }
-            // Add the real event
-            return [...filtered, data];
-          },
-        );
-
-        // Also set the individual event query with the real ID
-        queryClient.setQueryData<Event>(
-          [eventKeys.getEvent, data.eventId],
-          data,
-        );
-      } else {
-        // If no tempId, just add/update the event normally
-        queryClient.setQueriesData<Event[]>(
-          { queryKey: [eventKeys.getMyEvents] },
-          (old) => {
-            if (!old) return [data];
-            const existingIndex = old.findIndex(
-              (e) => e.eventId === data.eventId,
-            );
-            if (existingIndex !== -1) {
-              const updated = [...old];
-              updated[existingIndex] = data;
-              return updated;
-            }
-            return [...old, data];
-          },
-        );
-        queryClient.setQueryData<Event>(
-          [eventKeys.getEvent, data.eventId],
-          data,
-        );
-      }
-
-      opt?.onSuccess?.(data, variables, onMutateResult, context);
-
-      // Invalidate to refetch and sync with DB
-      // The refetch will get fresh data from server, ensuring sync
-      queryClient.invalidateQueries({
-        queryKey: [eventKeys.getMyEvents],
-      });
+    onSuccess: (data, variables, insertion, context) => {
+      confirmInsertedEvent(queryClient, insertion, data);
+      opt?.onSuccess?.(data, variables, insertion, context);
       invalidateTrainingLoadQueries(queryClient);
-    },
-    onSettled: (_data, _error, _variables, context) => {
-      // After everything is settled (success or error), ensure cache is clean
-      // This runs after refetch completes, so we can clean up any duplicates
-      const ctx = context as unknown as
-        | { previousQueries: Map<unknown[], unknown>; tempId?: number }
-        | undefined;
-
-      if (ctx?.tempId) {
-        // Clean up any remaining temporary events after refetch
-        queryClient.setQueriesData<Event[]>(
-          { queryKey: [eventKeys.getMyEvents] },
-          (old) => {
-            if (!old) return old;
-            // Remove any temporary events (negative IDs)
-            return old.filter((e) => e.eventId !== ctx.tempId);
-          },
-        );
-      }
     },
   });
 };

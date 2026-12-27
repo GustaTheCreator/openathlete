@@ -124,6 +124,8 @@ Se a atividade não estiver associada ao treino: **abre a sessão → Atividade 
 
 Para reutilizar uma semana: **menu … da semana → copiar → semana de destino → colar**. Revê as datas antes de continuar.
 
+**Para outro atleta:** copia a semana ou o treino → abre o calendário do outro atleta → cola, também na mesma semana. As zonas de treino passam para as zonas equivalentes desse atleta; valores fixos em watts, bpm ou ritmo ficam iguais, por isso revê-os. Cortar só funciona dentro do mesmo atleta, e uma atividade já feita nunca passa para outra pessoa. Recarregar a página esvazia o que copiaste.
+
 ### Se algo faltar
 
 | Problema | Primeiro passo |
@@ -134,4 +136,4 @@ Para reutilizar uma semana: **menu … da semana → copiar → semana de destin
 
 Usa a conversa para combinar alterações. Nunca peças palavras-passe ou chaves de integração.
 
-**Base:** Tourmalet 1.8.0; equipamentos revistos na 1.11. As opções dependem dos serviços configurados pela equipa. [Papéis e convites](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/ROLE-POLICY.md) · [Requisitos Wahoo](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/SELFHOSTING-SOURCE.md#wahoo-workout-requirements)
+**Base:** Tourmalet 1.8.0; equipamentos revistos na 1.11; cópia entre atletas desde a 1.13. As opções dependem dos serviços configurados pela equipa. [Papéis e convites](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/ROLE-POLICY.md) · [Requisitos Wahoo](https://github.com/GustaTheCreator/openathlete/blob/tourmalet/.github/docs/SELFHOSTING-SOURCE.md#wahoo-workout-requirements)

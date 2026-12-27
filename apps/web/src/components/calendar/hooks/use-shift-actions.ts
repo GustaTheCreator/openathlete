@@ -27,8 +27,6 @@ export function useShiftActions() {
 
   // mutateAsync, not mutate: the toast and its Undo must survive a caller
   // that unmounts before the request ends (a dialog closing on submit)
-  // mutateAsync, not mutate: the toast and its Undo must survive a caller
-  // that unmounts before the request ends (a dialog closing on submit)
   const move = async (eventIds: Event['eventId'][], offsetDays: number) => {
     try {
       const moved = await moveMutation.mutateAsync({ eventIds, offsetDays });
@@ -40,9 +38,18 @@ export function useShiftActions() {
     }
   };
 
-  const copy = async (eventIds: Event['eventId'][], offsetDays: number) => {
+  /** Onto the same calendar, or onto `athleteId`'s */
+  const copy = async (
+    eventIds: Event['eventId'][],
+    offsetDays: number,
+    athleteId?: number,
+  ) => {
     try {
-      const copies = await copyMutation.mutateAsync({ eventIds, offsetDays });
+      const copies = await copyMutation.mutateAsync({
+        eventIds,
+        offsetDays,
+        athleteId,
+      });
       undoable(m.calendar_week_pasted({ count: copies.length }), async () => {
         const { failed: notDeleted } = await deleteWorkoutsSequentially(
           copies.map((event) => event.eventId),

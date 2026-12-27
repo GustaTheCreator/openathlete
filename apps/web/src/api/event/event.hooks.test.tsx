@@ -7,8 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVENT_TYPE, type Event } from '@openathlete/shared';
 
 import { athleteKeys } from '../athlete/athlete.keys';
+import { EventTemplateAPI } from '../event-template/event-template.api';
+import { useUseEventTemplateMutation } from '../event-template/event-template.hooks';
 import { EventAPI } from './event.api';
-import { useCreateEventMutation } from './event.hooks';
+import {
+  useCreateEventMutation,
+  useDuplicateEventMutation,
+} from './event.hooks';
 import { eventKeys } from './event.keys';
 
 (
@@ -41,6 +46,9 @@ describe('useCreateEventMutation cache scope', () => {
   let container: HTMLDivElement;
   let root: Root;
   let createEvent: ReturnType<typeof useCreateEventMutation>;
+  let duplicateEvent: ReturnType<typeof useDuplicateEventMutation>;
+  let applyTemplate: ReturnType<typeof useUseEventTemplateMutation>;
+  const onError = vi.fn();
 
   beforeEach(() => {
     queryClient = new QueryClient({
@@ -65,6 +73,8 @@ describe('useCreateEventMutation cache scope', () => {
   const renderMutation = async () => {
     function Probe() {
       createEvent = useCreateEventMutation();
+      duplicateEvent = useDuplicateEventMutation({ onError });
+      applyTemplate = useUseEventTemplateMutation({ onError });
       return null;
     }
     await act(async () => {
@@ -162,5 +172,87 @@ describe('useCreateEventMutation cache scope', () => {
     });
 
     expect(queryClient.getQueryData<Event[]>(target)).toEqual([existing]);
+  });
+
+  describe('copies and templates', () => {
+    const start = new Date('2026-02-01T00:00:00.000Z');
+    const end = new Date('2026-02-28T23:59:59.999Z');
+    const at = new Date('2026-02-10T10:00:00.000Z');
+    const source = event(10, 1, at, at);
+    const athleteA = key(1, start, end);
+    const athleteB = key(2, start, end);
+    const loading = key(2, end, end);
+    const list = (queryKey: readonly unknown[]) =>
+      queryClient
+        .getQueryData<Event[]>(queryKey)
+        ?.map(({ eventId }) => eventId);
+
+    beforeEach(() => {
+      onError.mockClear();
+      queryClient.setQueryData<Event[]>(athleteA, [source]);
+      queryClient.setQueryData<Event[]>(athleteB, []);
+      queryClient.getQueryCache().build(queryClient, { queryKey: loading });
+    });
+
+    it("shows a copy only on the athlete's calendar that gets it", async () => {
+      const saved = event(99, 2, at, at);
+      let resolve!: (value: Event) => void;
+      vi.spyOn(EventAPI, 'duplicateEvent').mockImplementation(
+        () => new Promise((done) => (resolve = done)),
+      );
+      await renderMutation();
+
+      let result!: Promise<Event>;
+      await act(async () => {
+        result = duplicateEvent.mutateAsync({
+          eventId: 10,
+          body: { startDate: at, endDate: at, athleteId: 2 },
+        });
+        await vi.waitFor(() => expect(list(athleteB)).toHaveLength(1));
+      });
+      expect(list(athleteA)).toEqual([10]);
+
+      await act(async () => {
+        resolve(saved);
+        await result;
+      });
+      expect(list(athleteA)).toEqual([10]);
+      expect(list(athleteB)).toEqual([99]);
+      // One event does not stand for a list that has not loaded
+      expect(list(loading)).toBeUndefined();
+      // The lists refetch: showing the copy cancelled their loading
+      expect(queryClient.getQueryState(athleteB)?.isInvalidated).toBe(true);
+    });
+
+    it("puts a template only on its athlete's calendar", async () => {
+      vi.spyOn(EventTemplateAPI, 'useEventTemplate').mockResolvedValue(
+        event(99, 1, at, at),
+      );
+      await renderMutation();
+      await act(async () => {
+        await applyTemplate.mutateAsync({
+          eventTemplateId: 5,
+          body: { startDate: at, endDate: at, athleteId: 1 },
+        });
+      });
+
+      expect(list(athleteA)).toEqual([10, 99]);
+      expect(list(athleteB)).toEqual([]);
+      expect(list(loading)).toBeUndefined();
+    });
+
+    it('restores the calendars and reports a copy that fails', async () => {
+      vi.spyOn(EventAPI, 'duplicateEvent').mockRejectedValue(new Error('no'));
+      await renderMutation();
+      await act(async () => {
+        await expect(
+          duplicateEvent.mutateAsync({ eventId: 10, body: { athleteId: 2 } }),
+        ).rejects.toThrow('no');
+      });
+
+      expect(list(athleteA)).toEqual([10]);
+      expect(list(athleteB)).toEqual([]);
+      expect(onError).toHaveBeenCalledOnce();
+    });
   });
 });

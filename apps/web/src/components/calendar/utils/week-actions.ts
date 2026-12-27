@@ -40,6 +40,25 @@ export function weekOffsetDays(from: Date, to: Date): number {
 /** A copy or cut week waiting to be pasted */
 export interface WeekClipboard {
   mode: 'copy' | 'cut';
+  /** Whose week it is */
+  athleteId: number;
   weekStart: Date;
   eventIds: Event['eventId'][];
+}
+
+/**
+ * A copy lands on another week or another athlete; a cut only on another
+ * week of the same athlete, as moving sessions never changes whose they are.
+ */
+export function canPasteWeek(
+  clipboard: WeekClipboard | null,
+  weekStart: Date,
+  athleteId: number | undefined,
+): boolean {
+  if (!clipboard || athleteId === undefined) return false;
+  const sameAthlete = clipboard.athleteId === athleteId;
+  const sameWeek = weekOffsetDays(clipboard.weekStart, weekStart) === 0;
+  return clipboard.mode === 'cut'
+    ? sameAthlete && !sameWeek
+    : !sameAthlete || !sameWeek;
 }

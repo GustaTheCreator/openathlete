@@ -47,7 +47,8 @@ export function CalendarDayActions({
   menu: keyof typeof MENUS;
 }) {
   const { Item, Separator } = MENUS[menu];
-  const { createEvent, createEventFromTemplate } = useCalendarContext();
+  const { athleteId, createEvent, createEventFromTemplate } =
+    useCalendarContext();
   const { clipboard, hasClipboard } = useEventClipboard();
   const duplicateEventMutation = useDuplicateEventMutation({
     onSuccess: () => {
@@ -59,7 +60,7 @@ export function CalendarDayActions({
   });
 
   const paste = () => {
-    if (!clipboard) return;
+    if (!clipboard || athleteId === undefined) return;
     const originalStartDate = new Date(clipboard.startDate);
     const originalEndDate = new Date(clipboard.endDate);
     const duration = originalEndDate.getTime() - originalStartDate.getTime();
@@ -77,6 +78,7 @@ export function CalendarDayActions({
       body: {
         startDate: newStartDate,
         endDate: new Date(newStartDate.getTime() + duration),
+        athleteId,
       },
     });
   };
@@ -86,7 +88,10 @@ export function CalendarDayActions({
       <Tooltip>
         <TooltipTrigger asChild>
           <div>
-            <Item disabled={!hasClipboard} onClick={paste}>
+            <Item
+              disabled={!hasClipboard || athleteId === undefined}
+              onClick={paste}
+            >
               <ClipboardPaste className="mr-2 h-4 w-4" />
               {m.paste()}
             </Item>

@@ -1,6 +1,6 @@
 # Context
 
-Updated: 2026-12-04
+Updated: 2026-12-27
 
 ## Cycling computer integrations
 
@@ -85,3 +85,7 @@ No schema migration is required. Follow the [deployment guide](.github/docs/DEPL
 External provider calls cannot be made transactional. A crash or lost lease after remote acceptance can leave an ambiguous/repeated/orphaned plan; finite request timeouts and existing reconciliation limit this. Real-device sends were not part of this audit validation.
 
 `tourmalet` is stable; `main` is divergent upstream. Keep secrets and private operational records outside the public repository. Preserve the migration allowlist and rollback behavior.
+
+1.13.0 lets a coach copy a week or a session from one athlete and paste it on
+another one, the same week included. Created, copied and template sessions
+appear only on their athlete's cached calendar.

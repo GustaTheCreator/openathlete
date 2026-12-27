@@ -34,6 +34,7 @@ import { Event } from '@openathlete/database';
 import {
   ActivityCorrection,
   ActivityStream,
+  CopyEventsDto,
   CreateEventDto,
   DuplicateEventDto,
   DuplicateWorkoutDto,
@@ -45,6 +46,7 @@ import {
   ShiftEventsDto,
   UpdateEventDto,
   activityCorrectionSchema,
+  copyEventsDtoSchema,
   createEventDtoSchema,
   duplicateEventDtoSchema,
   duplicateWorkoutSchema,
@@ -1124,14 +1126,15 @@ export class EventController {
   @ApiOperation({
     summary: 'Copy planned events by whole days',
     description:
-      "Copies planned sessions, races and notes (with their workouts) a number of calendar days later or earlier, at the same local time in the athlete's time zone. All or nothing, in one transaction: fails with 404 if any event is missing, an activity, or not editable by the user. At most 200 events.",
+      "Copies planned sessions, races and notes (with their workouts) a number of calendar days later or earlier, at the same local time in the source athlete's time zone. With athleteId, the copies go to that athlete's calendar, with their own equivalent training zones and planned load. All or nothing, in one transaction: fails with 404 if any event is missing, an activity, or not editable by the user. At most 200 events.",
   })
   @ApiResponse({ status: 201, description: 'The copies, by start date' })
   @ApiResponse({ status: 400, description: 'Invalid event ids or offset' })
+  @ApiResponse({ status: 403, description: "Not this user's athlete" })
   @ApiResponse({ status: 404, description: 'Some events cannot be changed' })
   copyEvents(
     @JwtUser() user: AuthUser,
-    @Body(new ZodValidationPipe(shiftEventsDtoSchema)) dto: ShiftEventsDto,
+    @Body(new ZodValidationPipe(copyEventsDtoSchema)) dto: CopyEventsDto,
   ) {
     return this.eventBulkService.duplicate(user, dto);
   }
@@ -1184,6 +1187,12 @@ export class EventController {
           description: 'Optional new end date for the duplicated event',
           example: '2024-02-01T11:30:00.000Z',
         },
+        athleteId: {
+          type: 'number',
+          description:
+            "Whose calendar gets the copy (the source event's athlete by default)",
+          example: 1,
+        },
       },
     },
   })
@@ -1203,7 +1212,7 @@ export class EventController {
   @ApiResponse({
     status: 403,
     description:
-      'Forbidden - user does not have read access to the source event',
+      'Forbidden - user may not plan in the calendar that gets the copy',
   })
   @ApiResponse({
     status: 404,
