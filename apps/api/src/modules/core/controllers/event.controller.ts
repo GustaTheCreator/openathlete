@@ -61,7 +61,7 @@ import { RATE_LIMITS } from 'src/common/security/rate-limits';
 import { JwtUser, UserTypeGuard } from 'src/modules/auth';
 import { AuthUser } from 'src/modules/auth/decorators/user.decorator';
 
-import { EventService } from '../services';
+import { EventService, WorkoutService } from '../services';
 import { ActivityCorrectionsService } from '../services/activity-corrections.service';
 import { ActivityFeedbackService } from '../services/activity-feedback.service';
 import { CalendarFeedService } from '../services/calendar-feed.service';
@@ -80,6 +80,7 @@ export class EventController {
     private eventSeriesService: EventSeriesService,
     private manualActivityService: ManualActivityService,
     private activityCorrectionsService: ActivityCorrectionsService,
+    private workoutService: WorkoutService,
   ) {}
 
   @Get('ical')
@@ -1467,7 +1468,7 @@ export class EventController {
     @Body(new ZodValidationPipe(reorderWorkoutStepsSchema))
     dto: ReorderWorkoutStepsDto,
   ) {
-    return this.eventService.reorderWorkoutSteps(user, eventId, dto);
+    return this.workoutService.reorderWorkoutSteps(user, eventId, dto);
   }
 
   /**
@@ -1535,6 +1536,6 @@ export class EventController {
     @Body(new ZodValidationPipe(duplicateWorkoutSchema))
     dto: DuplicateWorkoutDto,
   ) {
-    return this.eventService.duplicateWorkout(user, eventId, dto);
+    return this.workoutService.duplicateWorkout(user, eventId, dto);
   }
 }

@@ -107,7 +107,6 @@ describe('EventService.computeAndApplyPlannedTrainingLoad', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       trainingLoadEstimationService as never,
       calendarWebSocketService as never,
     );

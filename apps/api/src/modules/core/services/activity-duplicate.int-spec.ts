@@ -45,7 +45,6 @@ describe('removing duplicate activities (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
     duplicates = new ActivityDuplicateService(prisma, events, {
       notifyWeeklyLoadUpdated,

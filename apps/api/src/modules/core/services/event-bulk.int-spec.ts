@@ -74,7 +74,6 @@ describe('copying and moving planned events (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
     bulk = new EventBulkService(prisma, abilities, events);
   });

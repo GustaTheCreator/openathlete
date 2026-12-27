@@ -53,7 +53,6 @@ describe('editing an activity (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
     equipment = new EquipmentService(prisma);
   });

@@ -74,7 +74,6 @@ describe('MCP tools (PostgreSQL)', () => {
             afterDelete?.(),
         ),
       } as never,
-      {} as never,
     );
     const bulk = new EventBulkService(prisma, abilities, events);
     factory = new McpServerFactory(

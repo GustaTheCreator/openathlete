@@ -28,10 +28,8 @@ import {
   CompressedActivityStream,
   CreateEventDto,
   DuplicateEventDto,
-  DuplicateWorkoutDto,
   EVENT_TYPE,
   EventSearchResult,
-  ReorderWorkoutStepsDto,
   SPORT_TYPE,
   SeasonEvent,
   UpdateEventDto,
@@ -78,7 +76,6 @@ import {
   withZonesOf,
 } from './event-copy';
 import { EVENT_INCLUDES, EVENT_LIST_INCLUDES } from './event-includes';
-import { WorkoutService } from './workout.service';
 
 type ComparableStep = PlannedWorkoutStep & {
   stepType?: string | null;
@@ -125,8 +122,6 @@ export class EventService {
     private messageThreadService: MessageThreadService,
     private messageService: MessageService,
     private readonly providerExportService: ProviderExportService,
-    @Inject(forwardRef(() => WorkoutService))
-    private workoutService: WorkoutService,
     @Optional()
     @Inject(forwardRef(() => TrainingLoadEstimationService))
     private trainingLoadEstimationService?: TrainingLoadEstimationService,
@@ -1810,32 +1805,6 @@ export class EventService {
     }
 
     return this.getEventById(user, duplicatedEvent.eventId);
-  }
-
-  // ============================================================================
-  // Workout-specific methods (delegated to WorkoutService)
-  // ============================================================================
-
-  /**
-   * Reorder workout steps for a training event
-   */
-  async reorderWorkoutSteps(
-    user: AuthUser,
-    eventId: Event['eventId'],
-    data: ReorderWorkoutStepsDto,
-  ) {
-    return this.workoutService.reorderWorkoutSteps(user, eventId, data);
-  }
-
-  /**
-   * Duplicate workout from one training to another
-   */
-  async duplicateWorkout(
-    user: AuthUser,
-    sourceEventId: Event['eventId'],
-    data: DuplicateWorkoutDto,
-  ) {
-    return this.workoutService.duplicateWorkout(user, sourceEventId, data);
   }
 
   /**
