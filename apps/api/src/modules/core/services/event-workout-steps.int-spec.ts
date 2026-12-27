@@ -142,7 +142,6 @@ describe('replacing the steps of a workout (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       {
         cancelEstimation: jest.fn(),
         scheduleEstimation: jest.fn().mockResolvedValue(false),

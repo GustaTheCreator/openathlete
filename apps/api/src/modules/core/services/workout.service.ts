@@ -3,7 +3,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 
 import { Event } from '@openathlete/database';
 import {
@@ -28,7 +27,7 @@ export class WorkoutService {
   constructor(
     private readonly prisma: PrismaService,
     private abilities: CaslAbilityFactory,
-    private moduleRef: ModuleRef,
+    private readonly eventService: EventService,
   ) {}
 
   /**
@@ -77,8 +76,7 @@ export class WorkoutService {
     );
 
     // Return updated event with workout
-    const eventService = this.moduleRef.get(EventService, { strict: false });
-    return eventService.getEventById(user, eventId);
+    return this.eventService.getEventById(user, eventId);
   }
 
   /**
@@ -217,7 +215,6 @@ export class WorkoutService {
     });
 
     // Return updated target event
-    const eventService = this.moduleRef.get(EventService, { strict: false });
-    return eventService.getEventById(user, data.targetTrainingId);
+    return this.eventService.getEventById(user, data.targetTrainingId);
   }
 }

@@ -51,7 +51,6 @@ describe('repeated sessions (PostgreSQL)', () => {
             afterDelete?.(),
         ),
       } as never,
-      {} as never,
     );
     bulk = new EventBulkService(prisma, abilities, events);
     series = new EventSeriesService(prisma, abilities, events, bulk);

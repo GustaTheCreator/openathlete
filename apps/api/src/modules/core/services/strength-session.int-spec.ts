@@ -92,7 +92,6 @@ describe('strength sessions and custom exercises (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
     sessions = new StrengthSessionService(
       prisma,

@@ -47,7 +47,6 @@ describe('an activity read on its own (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
   });
 

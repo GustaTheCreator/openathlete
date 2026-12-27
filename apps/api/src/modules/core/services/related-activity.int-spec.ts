@@ -53,7 +53,6 @@ describe('linking an activity to a session (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
   });
 

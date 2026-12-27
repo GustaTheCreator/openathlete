@@ -64,7 +64,6 @@ describe('correcting an activity (PostgreSQL)', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
     corrections = new ActivityCorrectionsService(
       prisma,
