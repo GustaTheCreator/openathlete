@@ -3,6 +3,7 @@ import client, { routes } from '@/utils/axios';
 import {
   ActivityCorrection,
   ActivityStream,
+  CopyEventsDto,
   CreateEventDto,
   DuplicateEventDto,
   DuplicateWorkoutDto,
@@ -196,7 +197,7 @@ export class EventAPI {
   /**
    * Duplicate an event with optional date override
    * @param eventId - The ID of the event to duplicate
-   * @param body - Optional dates for the duplicated event
+   * @param body - Optional dates and athlete for the duplicated event
    * @returns The duplicated event
    */
   static async duplicateEvent({
@@ -240,7 +241,7 @@ export class EventAPI {
   }
 
   /** Copies planned events by whole days; returns the copies */
-  static async copyEvents(body: ShiftEventsDto): Promise<Event[]> {
+  static async copyEvents(body: CopyEventsDto): Promise<Event[]> {
     const res = await client.post(routes.event.copyEvents, body);
     return (res.data as Event[]).map(mapEvent);
   }

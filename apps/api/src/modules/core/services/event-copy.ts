@@ -1,7 +1,13 @@
-import { EventType, Prisma } from '@openathlete/database';
+import { subject } from '@casl/ability';
+
+import { ForbiddenException } from '@nestjs/common';
+
+import { EventType, Prisma, Event as PrismaEvent } from '@openathlete/database';
 
 import { addZonedDays } from 'src/common/utils/time-zone';
+import { CaslAbilityFactory } from 'src/modules/auth';
 
+import { remapZonesForAthlete } from '../helpers/workout-zones';
 import {
   mapPrismaWorkoutToDto,
   mapWorkoutDtoToPrisma,
@@ -44,22 +50,52 @@ export function shiftedDates(event: SourceEvent, offsetDays: number) {
   };
 }
 
+/** Refuses to plan in a calendar the user may not write to */
+export function assertCanPlanFor(
+  ability: Awaited<ReturnType<CaslAbilityFactory['getFor']>>,
+  athleteId: number,
+) {
+  if (!ability.can('create', subject('Event', { athleteId } as PrismaEvent))) {
+    throw new ForbiddenException('You are not allowed to create this event');
+  }
+}
+
+/** The source with its workout's zones translated to the athlete's own */
+export async function withZonesOf(
+  prisma: Parameters<typeof remapZonesForAthlete>[0],
+  event: SourceEvent,
+  athleteId: number,
+): Promise<SourceEvent> {
+  const { training } = event;
+  if (!training?.workout) return event;
+  const steps = await remapZonesForAthlete(
+    prisma,
+    athleteId,
+    training.sport,
+    training.workout.steps,
+  );
+  return {
+    ...event,
+    training: { ...training, workout: { ...training.workout, steps } },
+  };
+}
+
 /**
  * A copy of the plan, with its workout. Not the link to an activity: the
  * copy is still to do. The load estimate does not depend on the date, so it
- * carries over instead of asking the AI again.
+ * carries over instead of asking the AI again. It does depend on the athlete:
+ * a copy for another one starts without it, for the caller to compute.
  */
 export function copyOf(
   event: SourceEvent,
   offsetDays: number,
+  athleteId = event.athleteId,
 ): Prisma.EventCreateInput {
   const base = {
     name: event.name,
     type: event.type,
     ...shiftedDates(event, offsetDays),
-    ...(event.athleteId && {
-      athlete: { connect: { athleteId: event.athleteId } },
-    }),
+    ...(athleteId && { athlete: { connect: { athleteId } } }),
   };
 
   if (event.training) {
@@ -77,6 +113,7 @@ export function copyOf(
       training: {
         create: {
           ...training,
+          ...(athleteId !== event.athleteId && { estimatedLoad: null }),
           ...(workout && {
             workout: {
               create: mapWorkoutDtoToPrisma({

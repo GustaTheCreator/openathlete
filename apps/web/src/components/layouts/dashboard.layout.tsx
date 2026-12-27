@@ -17,6 +17,7 @@ import { Calendar, FileText, Folder, StickyNote } from 'lucide-react';
 
 import { EVENT_TYPE, Event } from '@openathlete/shared';
 
+import { EventClipboardProvider } from '../calendar/contexts/event-clipboard-context';
 import {
   SharedDndProvider,
   useSharedDnd,
@@ -203,7 +204,11 @@ export function DashboardLayout({ children }: P) {
           <TemplateLibrarySidebarProvider>
             <SharedDndProvider>
               <FinderProvider>
-                <LayoutContent>{children}</LayoutContent>
+                {/* Above the pages: a week copied from an athlete is pasted
+                    on another one's calendar */}
+                <EventClipboardProvider>
+                  <LayoutContent>{children}</LayoutContent>
+                </EventClipboardProvider>
               </FinderProvider>
             </SharedDndProvider>
           </TemplateLibrarySidebarProvider>

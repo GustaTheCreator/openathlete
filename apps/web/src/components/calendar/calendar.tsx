@@ -68,7 +68,6 @@ import { CalendarSeasonView } from './calendar-season-view';
 import { CalendarShortcutsDialog } from './calendar-shortcuts-dialog';
 import { CalendarWeekView } from './calendar-week-view';
 import { CalendarContext } from './contexts/calendar-context';
-import { EventClipboardProvider } from './contexts/event-clipboard-context';
 import { EventContextMenuProvider } from './contexts/event-context-menu-context';
 import { useSharedDnd } from './contexts/shared-dnd-context';
 import { CycleDetailsDialog } from './cycle-details.dialog';
@@ -843,183 +842,171 @@ export function Calendar({
         isMobile ? (view === 'month' ? 'h-full min-h-0' : '') : 'gap-3',
       )}
     >
-      <EventClipboardProvider>
-        <EventContextMenuProvider>
-          <CalendarContext.Provider value={memoizedValue}>
-            <CalendarBulkDelete
-              header={
-                <CalendarHeader
-                  planningDate={planningDate}
-                  onPlanningDateChange={setPlanningDate}
-                />
+      <EventContextMenuProvider>
+        <CalendarContext.Provider value={memoizedValue}>
+          <CalendarBulkDelete
+            header={
+              <CalendarHeader
+                planningDate={planningDate}
+                onPlanningDateChange={setPlanningDate}
+              />
+            }
+          >
+            <div
+              className={
+                isMobile ? 'min-h-0 w-full flex-1 overflow-hidden' : 'relative'
               }
             >
-              <div
-                className={
-                  isMobile
-                    ? 'min-h-0 w-full flex-1 overflow-hidden'
-                    : 'relative'
-                }
-              >
-                {view === 'week' ? (
-                  <CalendarWeekView isLoading={isLoading} />
-                ) : view === 'season' ? (
-                  <CalendarSeasonView />
-                ) : isMobile ? (
-                  <div className="w-full h-full">
-                    <CalendarMobileList
-                      isLoading={isLoading}
-                      selectedDay={planningDate}
-                      onSelectedDayChange={setPlanningDate}
-                      onPlanDay={(day) => {
-                        setPlanningDate(day);
-                        setPlanSheetOpen(true);
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <>
-                    <div
-                      className={
-                        isLoading ? 'opacity-50 transition-opacity' : ''
-                      }
-                    >
-                      <CalendarBody />
-                    </div>
-                    {isLoading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm rounded-lg z-10">
-                        <div className="flex flex-col items-center gap-2">
-                          <Loader size="lg" />
-                          <p className="text-sm text-muted-foreground">
-                            {m.loading()}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-              {importFiles && (
-                <ImportFitDialog trigger={false} dropped={droppedFiles} />
-              )}
-              <CreateEventDialog
-                key={createEventDialog?.date?.toDateString()}
-                open={createEventDialog !== null}
-                onClose={() => {
-                  setCreateEventDialog(null);
-                }}
-                date={createEventDialog?.date}
-                type={createEventDialog?.type}
-                prefilledData={createEventDialog?.prefilledData}
-              />
-              <CalendarShortcutsDialog
-                open={shortcutsOpen}
-                onOpenChange={setShortcutsOpen}
-              />
-              <CreateEventDialog
-                key={editEventDialog}
-                open={editEventDialog !== null}
-                onClose={() => setEditEventDialog(null)}
-                event={events?.find(
-                  (event) => event.eventId === editEventDialog,
-                )}
-                onDeleted={() => setEventDetailsOpened(null)}
-              />
-              <CalendarEventDetailsDialog
-                open={eventDetailsOpened !== null}
-                onClose={() => setEventDetailsOpened(null)}
-                event={events?.find((e) => e.eventId === eventDetailsOpened)}
-                // Opens over the details, which show the change once saved
-                onEditEvent={() => setEditEventDialog(eventDetailsOpened)}
-              />
-              <CreateEventFromTemplateDialog
-                open={createEventFromTemplateDialog !== null}
-                onClose={() => setCreateEventFromTemplateDialog(null)}
-                date={createEventFromTemplateDialog || undefined}
-              />
-              <CreateCycleDialog
-                key={`create-cycle-${createCycleDialog?.startDate?.toDateString()}`}
-                open={createCycleDialog !== null}
-                onClose={() => setCreateCycleDialog(null)}
-                startDate={createCycleDialog?.startDate}
-                endDate={createCycleDialog?.endDate}
-                onCreated={(cycle) => {
-                  // A period without training: decide about its sessions
-                  if (!isUnavailableKind(cycle.kind)) return;
-                  const sessions = sessionsDuring(calendarData.events, cycle);
-                  if (sessions.length)
-                    setUnavailableReview({ cycle, sessions });
-                }}
-              />
-              <UnavailableSessionsDialog
-                key={unavailableReview?.cycle.cycleId}
-                cycle={unavailableReview?.cycle ?? null}
-                sessions={unavailableReview?.sessions ?? []}
-                onClose={() => setUnavailableReview(null)}
-              />
-              <CreateCycleDialog
-                key={`edit-cycle-${editCycleDialog}`}
-                open={editCycleDialog !== null}
-                onClose={() => setEditCycleDialog(null)}
-                cycle={(cycles || []).find(
-                  (cycle) => cycle.cycleId === editCycleDialog,
-                )}
-              />
-              <CycleDetailsDialog
-                open={viewCycleDialog !== null}
-                onClose={() => setViewCycleDialog(null)}
-                cycle={(cycles || []).find(
-                  (cycle) => cycle.cycleId === viewCycleDialog,
-                )}
-                onEditCycle={(cycleId) => {
-                  setViewCycleDialog(null);
-                  setEditCycleDialog(cycleId);
-                }}
-              />
-            </CalendarBulkDelete>
-            {mobileActions.length > 0 && (
-              <DropdownMenu
-                open={planSheetOpen}
-                onOpenChange={setPlanSheetOpen}
-              >
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="icon"
-                    data-calendar-plan-trigger
-                    aria-label={m.plan()}
-                    className="fixed right-4 bottom-[calc(var(--tab-bar-space)+1rem)] z-30 size-14 rounded-full shadow-lg active:scale-95"
+              {view === 'week' ? (
+                <CalendarWeekView isLoading={isLoading} />
+              ) : view === 'season' ? (
+                <CalendarSeasonView />
+              ) : isMobile ? (
+                <div className="w-full h-full">
+                  <CalendarMobileList
+                    isLoading={isLoading}
+                    selectedDay={planningDate}
+                    onSelectedDayChange={setPlanningDate}
+                    onPlanDay={(day) => {
+                      setPlanningDate(day);
+                      setPlanSheetOpen(true);
+                    }}
+                  />
+                </div>
+              ) : (
+                <>
+                  <div
+                    className={isLoading ? 'opacity-50 transition-opacity' : ''}
                   >
-                    <Plus className="size-6" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <label className="flex items-center justify-between gap-3 px-2 pb-2 text-sm font-medium">
-                    {m.date()}
-                    <Input
-                      type="date"
-                      className="h-11 w-auto"
-                      value={format(planningDate, 'yyyy-MM-dd')}
-                      onChange={(event) => {
-                        const date = parseISO(event.target.value);
-                        if (isValid(date)) setPlanningDate(date);
-                      }}
-                    />
-                  </label>
-                  {mobileActions.map((action) => (
-                    <DropdownMenuItem
-                      key={action.label}
-                      onSelect={action.onClick}
-                    >
-                      {action.icon && <action.icon className="size-5" />}
-                      {action.label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <CalendarBody />
+                  </div>
+                  {isLoading && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm rounded-lg z-10">
+                      <div className="flex flex-col items-center gap-2">
+                        <Loader size="lg" />
+                        <p className="text-sm text-muted-foreground">
+                          {m.loading()}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            {importFiles && (
+              <ImportFitDialog trigger={false} dropped={droppedFiles} />
             )}
-          </CalendarContext.Provider>
-        </EventContextMenuProvider>
-      </EventClipboardProvider>
+            <CreateEventDialog
+              key={createEventDialog?.date?.toDateString()}
+              open={createEventDialog !== null}
+              onClose={() => {
+                setCreateEventDialog(null);
+              }}
+              date={createEventDialog?.date}
+              type={createEventDialog?.type}
+              prefilledData={createEventDialog?.prefilledData}
+            />
+            <CalendarShortcutsDialog
+              open={shortcutsOpen}
+              onOpenChange={setShortcutsOpen}
+            />
+            <CreateEventDialog
+              key={editEventDialog}
+              open={editEventDialog !== null}
+              onClose={() => setEditEventDialog(null)}
+              event={events?.find((event) => event.eventId === editEventDialog)}
+              onDeleted={() => setEventDetailsOpened(null)}
+            />
+            <CalendarEventDetailsDialog
+              open={eventDetailsOpened !== null}
+              onClose={() => setEventDetailsOpened(null)}
+              event={events?.find((e) => e.eventId === eventDetailsOpened)}
+              // Opens over the details, which show the change once saved
+              onEditEvent={() => setEditEventDialog(eventDetailsOpened)}
+            />
+            <CreateEventFromTemplateDialog
+              open={createEventFromTemplateDialog !== null}
+              onClose={() => setCreateEventFromTemplateDialog(null)}
+              date={createEventFromTemplateDialog || undefined}
+            />
+            <CreateCycleDialog
+              key={`create-cycle-${createCycleDialog?.startDate?.toDateString()}`}
+              open={createCycleDialog !== null}
+              onClose={() => setCreateCycleDialog(null)}
+              startDate={createCycleDialog?.startDate}
+              endDate={createCycleDialog?.endDate}
+              onCreated={(cycle) => {
+                // A period without training: decide about its sessions
+                if (!isUnavailableKind(cycle.kind)) return;
+                const sessions = sessionsDuring(calendarData.events, cycle);
+                if (sessions.length) setUnavailableReview({ cycle, sessions });
+              }}
+            />
+            <UnavailableSessionsDialog
+              key={unavailableReview?.cycle.cycleId}
+              cycle={unavailableReview?.cycle ?? null}
+              sessions={unavailableReview?.sessions ?? []}
+              onClose={() => setUnavailableReview(null)}
+            />
+            <CreateCycleDialog
+              key={`edit-cycle-${editCycleDialog}`}
+              open={editCycleDialog !== null}
+              onClose={() => setEditCycleDialog(null)}
+              cycle={(cycles || []).find(
+                (cycle) => cycle.cycleId === editCycleDialog,
+              )}
+            />
+            <CycleDetailsDialog
+              open={viewCycleDialog !== null}
+              onClose={() => setViewCycleDialog(null)}
+              cycle={(cycles || []).find(
+                (cycle) => cycle.cycleId === viewCycleDialog,
+              )}
+              onEditCycle={(cycleId) => {
+                setViewCycleDialog(null);
+                setEditCycleDialog(cycleId);
+              }}
+            />
+          </CalendarBulkDelete>
+          {mobileActions.length > 0 && (
+            <DropdownMenu open={planSheetOpen} onOpenChange={setPlanSheetOpen}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="icon"
+                  data-calendar-plan-trigger
+                  aria-label={m.plan()}
+                  className="fixed right-4 bottom-[calc(var(--tab-bar-space)+1rem)] z-30 size-14 rounded-full shadow-lg active:scale-95"
+                >
+                  <Plus className="size-6" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <label className="flex items-center justify-between gap-3 px-2 pb-2 text-sm font-medium">
+                  {m.date()}
+                  <Input
+                    type="date"
+                    className="h-11 w-auto"
+                    value={format(planningDate, 'yyyy-MM-dd')}
+                    onChange={(event) => {
+                      const date = parseISO(event.target.value);
+                      if (isValid(date)) setPlanningDate(date);
+                    }}
+                  />
+                </label>
+                {mobileActions.map((action) => (
+                  <DropdownMenuItem
+                    key={action.label}
+                    onSelect={action.onClick}
+                  >
+                    {action.icon && <action.icon className="size-5" />}
+                    {action.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </CalendarContext.Provider>
+      </EventContextMenuProvider>
     </div>
   );
 }

@@ -15,6 +15,8 @@ vi.mock('@/utils/push-notifications', () => ({
   initializePushNotifications: () => Promise.resolve(),
   sendPendingTokenIfAny: () => undefined,
 }));
+// The real one sends a request that can outlive the test
+vi.mock('@/utils/time-zone', () => ({ saveTimeZone: () => undefined }));
 vi.mock('posthog-js', () => ({
   default: { identify: vi.fn(), capture: vi.fn(), reset: vi.fn() },
 }));

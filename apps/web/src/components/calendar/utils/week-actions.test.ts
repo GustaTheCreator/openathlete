@@ -10,6 +10,7 @@ import {
 } from '@openathlete/shared';
 
 import {
+  canPasteWeek,
   deletablePlan,
   movablePlan,
   weekOffsetDays,
@@ -71,5 +72,32 @@ describe('week actions', () => {
     expect(weekOffsetDays(MONDAY, new Date(2026, 9, 26))).toBe(7);
     expect(weekOffsetDays(MONDAY, new Date(2026, 10, 2))).toBe(14);
     expect(weekOffsetDays(MONDAY, new Date(2026, 9, 12))).toBe(-7);
+  });
+});
+
+describe('canPasteWeek', () => {
+  const NEXT_MONDAY = new Date(2026, 9, 26);
+  const clipboard = (mode: 'copy' | 'cut') => ({
+    mode,
+    athleteId: 1,
+    weekStart: MONDAY,
+    eventIds: [5],
+  });
+
+  it('pastes a copy on another week, or on another athlete', () => {
+    expect(canPasteWeek(clipboard('copy'), NEXT_MONDAY, 1)).toBe(true);
+    expect(canPasteWeek(clipboard('copy'), MONDAY, 2)).toBe(true);
+    expect(canPasteWeek(clipboard('copy'), MONDAY, 1)).toBe(false);
+  });
+
+  it('pastes a cut week only on another week of the same athlete', () => {
+    expect(canPasteWeek(clipboard('cut'), NEXT_MONDAY, 1)).toBe(true);
+    expect(canPasteWeek(clipboard('cut'), NEXT_MONDAY, 2)).toBe(false);
+    expect(canPasteWeek(clipboard('cut'), MONDAY, 1)).toBe(false);
+  });
+
+  it('pastes nothing without a clipboard or a known athlete', () => {
+    expect(canPasteWeek(null, MONDAY, 1)).toBe(false);
+    expect(canPasteWeek(clipboard('copy'), NEXT_MONDAY, undefined)).toBe(false);
   });
 });

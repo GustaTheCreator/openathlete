@@ -27,6 +27,7 @@ import {
   ActivityStream,
   CompressedActivityStream,
   CreateEventDto,
+  DuplicateEventDto,
   DuplicateWorkoutDto,
   EVENT_TYPE,
   EventSearchResult,
@@ -70,7 +71,12 @@ import {
   getHeartRateProfile,
 } from '../helpers/training-load';
 import { remapZonesForAthlete } from '../helpers/workout-zones';
-import { SOURCE_INCLUDE, copyOf } from './event-copy';
+import {
+  SOURCE_INCLUDE,
+  assertCanPlanFor,
+  copyOf,
+  withZonesOf,
+} from './event-copy';
 import { EVENT_INCLUDES, EVENT_LIST_INCLUDES } from './event-includes';
 import { WorkoutService } from './workout.service';
 
@@ -1721,69 +1727,86 @@ export class EventService {
   async duplicateEventComplete(
     user: AuthUser,
     eventId: Event['eventId'],
-    dto?: { startDate?: Date; endDate?: Date },
+    { athleteId: requestedAthleteId, ...dates }: DuplicateEventDto = {},
   ) {
-    const { originalEvent, duplicatedEvent } = await this.prisma.$transaction(
-      async (tx) => {
-        const ability = await this.abilities.getFor({ user });
-        const originalEvent = await tx.event.findFirst({
-          where: { AND: [{ eventId }, accessibleBy(ability, 'read').Event] },
-          include: SOURCE_INCLUDE,
-        });
-        if (!originalEvent) throw new NotFoundException('Event not found');
-
-        const workout = originalEvent.training?.workout;
-        if (workout && originalEvent.training && originalEvent.athleteId) {
-          workout.steps = await remapZonesForAthlete(
-            tx,
-            originalEvent.athleteId,
-            originalEvent.training.sport,
-            workout.steps,
-          );
-        }
-        // Recorded activities keep their existing copy semantics; plans use the same mapping as bulk copies.
-        const duplicatedEvent =
-          originalEvent.type === 'ACTIVITY'
-            ? await this.duplicateEventInTransaction(tx, user, eventId)
-            : await tx.event.create({
-                data: { ...copyOf(originalEvent, 0), ...dto },
-                include: EVENT_INCLUDES,
-              });
-        if (originalEvent.type === 'ACTIVITY' && dto) {
-          await tx.event.update({
-            where: { eventId: duplicatedEvent.eventId },
-            data: dto,
+    const { originalEvent, duplicatedEvent, athleteId } =
+      await this.prisma.$transaction(
+        async (tx) => {
+          const ability = await this.abilities.getFor({ user });
+          const originalEvent = await tx.event.findFirst({
+            where: { AND: [{ eventId }, accessibleBy(ability, 'read').Event] },
+            include: SOURCE_INCLUDE,
           });
-        }
-        return { originalEvent, duplicatedEvent };
-      },
-      { timeout: 30_000 },
-    );
+          if (!originalEvent) throw new NotFoundException('Event not found');
+
+          const athleteId = requestedAthleteId ?? originalEvent.athleteId;
+          if (athleteId) assertCanPlanFor(ability, athleteId);
+          if (
+            originalEvent.type === 'ACTIVITY' &&
+            athleteId !== originalEvent.athleteId
+          ) {
+            throw new BadRequestException(
+              'A recorded activity cannot be copied to another athlete',
+            );
+          }
+          // Recorded activities keep their existing copy semantics; plans use the same mapping as bulk copies.
+          const duplicatedEvent =
+            originalEvent.type === 'ACTIVITY'
+              ? await this.duplicateEventInTransaction(tx, user, eventId)
+              : await tx.event.create({
+                  data: {
+                    ...copyOf(
+                      athleteId
+                        ? await withZonesOf(tx, originalEvent, athleteId)
+                        : originalEvent,
+                      0,
+                      athleteId,
+                    ),
+                    ...dates,
+                  },
+                  include: EVENT_INCLUDES,
+                });
+          if (originalEvent.type === 'ACTIVITY') {
+            await tx.event.update({
+              where: { eventId: duplicatedEvent.eventId },
+              data: dates,
+            });
+          }
+          return { originalEvent, duplicatedEvent, athleteId };
+        },
+        { timeout: 30_000 },
+      );
 
     // Compute training load or schedule AI estimation for duplicated training events
     if (
       originalEvent.type === 'TRAINING' &&
       duplicatedEvent?.training &&
-      originalEvent.athleteId
+      athleteId
     ) {
+      if (duplicatedEvent.training.workout) {
+        this.emitWorkoutPlannedChanged(
+          duplicatedEvent.eventId,
+          athleteId,
+          duplicatedEvent.training.workout.workoutId,
+          duplicatedEvent.startDate,
+          duplicatedEvent.training.sport,
+        );
+      }
       const isFuture = duplicatedEvent.startDate > startOfDay(new Date());
       await this.computeAndApplyPlannedTrainingLoad(
         duplicatedEvent.eventId,
-        originalEvent.athleteId,
+        athleteId,
         duplicatedEvent.training.eventTrainingId,
         isFuture,
       );
     }
 
     // Notify websocket for training load reload (same as updateEvent)
-    if (originalEvent.type === 'TRAINING' && originalEvent.athleteId) {
-      this.calendarWebSocketService?.notifyWeeklyLoadUpdated(
-        originalEvent.athleteId,
-        {
-          eventId: duplicatedEvent.eventId,
-          reason: 'event_updated',
-        },
-      );
+    if (originalEvent.type === 'TRAINING' && athleteId) {
+      this.calendarWebSocketService?.notifyWeeklyLoadUpdated(athleteId, {
+        eventId: duplicatedEvent.eventId,
+        reason: 'event_updated',
+      });
     }
 
     return this.getEventById(user, duplicatedEvent.eventId);

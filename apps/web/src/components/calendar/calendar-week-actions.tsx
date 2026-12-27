@@ -31,12 +31,14 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 import { useEventClipboard } from './contexts/event-clipboard-context';
+import { useCalendarContext } from './hooks/use-calendar-context';
 import { useShiftActions } from './hooks/use-shift-actions';
 import { deleteWorkoutsSequentially } from './utils/bulk-delete';
 import { restoreDeleted } from './utils/restore-deleted';
 import { SHIFT_OPTIONS } from './utils/shift-options';
 import { undoable } from './utils/undo';
 import {
+  canPasteWeek,
   deletablePlan,
   movablePlan,
   weekOffsetDays,
@@ -57,6 +59,7 @@ export function CalendarWeekActions({
   events: Event[];
 }) {
   const queryClient = useQueryClient();
+  const { athleteId } = useCalendarContext();
   const { weekClipboard, setWeekClipboard } = useEventClipboard();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -69,7 +72,7 @@ export function CalendarWeekActions({
   const pasteOffset = weekClipboard
     ? weekOffsetDays(weekClipboard.weekStart, weekStart)
     : 0;
-  const canPaste = !!weekClipboard && pasteOffset !== 0;
+  const canPaste = canPasteWeek(weekClipboard, weekStart, athleteId);
   const weekLabel = weekStart.toLocaleDateString(getDateLocale(getLocale()), {
     day: 'numeric',
     month: 'short',
@@ -87,7 +90,7 @@ export function CalendarWeekActions({
       // A cut week lands once
       setWeekClipboard(null);
     } else {
-      shift.copy(eventIds, pasteOffset);
+      shift.copy(eventIds, pasteOffset, athleteId);
     }
   };
 
@@ -128,10 +131,12 @@ export function CalendarWeekActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuItem
-            disabled={!plan.length}
+            disabled={!plan.length || athleteId === undefined}
             onSelect={() => {
+              if (athleteId === undefined) return;
               setWeekClipboard({
                 mode: 'copy',
+                athleteId,
                 weekStart,
                 eventIds: plan.map((event) => event.eventId),
               });
@@ -142,10 +147,12 @@ export function CalendarWeekActions({
             {m.calendar_week_copy()}
           </DropdownMenuItem>
           <DropdownMenuItem
-            disabled={!movable.length}
+            disabled={!movable.length || athleteId === undefined}
             onSelect={() => {
+              if (athleteId === undefined) return;
               setWeekClipboard({
                 mode: 'cut',
+                athleteId,
                 weekStart,
                 eventIds: movable.map((event) => event.eventId),
               });

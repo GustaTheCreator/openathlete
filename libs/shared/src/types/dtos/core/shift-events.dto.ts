@@ -20,3 +20,11 @@ export const shiftEventsDtoSchema = z.object({
 });
 
 export type ShiftEventsDto = z.infer<typeof shiftEventsDtoSchema>;
+
+/** A copy may land on another athlete's calendar; a move never does */
+export const copyEventsDtoSchema = shiftEventsDtoSchema.extend({
+  /** Whose calendar gets the copies; each source's athlete when absent */
+  athleteId: z.number().int().positive().optional(),
+});
+
+export type CopyEventsDto = z.infer<typeof copyEventsDtoSchema>;

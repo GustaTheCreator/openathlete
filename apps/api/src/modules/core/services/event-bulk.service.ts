@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 
-import { ShiftEventsDto } from '@openathlete/shared';
+import { CopyEventsDto, ShiftEventsDto, startOfDay } from '@openathlete/shared';
 
 import { CaslAbilityFactory } from 'src/modules/auth';
 import { AuthUser } from 'src/modules/auth/decorators/user.decorator';
@@ -11,8 +11,10 @@ import { PrismaService } from 'src/modules/prisma/services/prisma.service';
 import {
   SHIFTABLE_TYPES,
   SOURCE_INCLUDE,
+  assertCanPlanFor,
   copyOf,
   shiftedDates,
+  withZonesOf,
 } from './event-copy';
 import { EVENT_INCLUDES } from './event-includes';
 import { EventService } from './event.service';
@@ -49,17 +51,49 @@ export class EventBulkService {
     return moved.map((event) => this.eventService.prismaEventToEvent(event));
   }
 
-  async duplicate(user: AuthUser, { eventIds, offsetDays }: ShiftEventsDto) {
+  /**
+   * Copies onto the same calendars, or all onto `athleteId`'s: that athlete
+   * gets their own equivalent zones and planned load.
+   */
+  async duplicate(
+    user: AuthUser,
+    { eventIds, offsetDays, athleteId }: CopyEventsDto,
+  ) {
+    if (athleteId) {
+      assertCanPlanFor(await this.abilities.getFor({ user }), athleteId);
+    }
     const sources = await this.loadEditable(user, eventIds);
+    const isForAnother = (event: (typeof sources)[number]) =>
+      athleteId !== undefined && event.athleteId !== athleteId;
+    for (const [index, event] of sources.entries()) {
+      if (athleteId && isForAnother(event)) {
+        sources[index] = await withZonesOf(this.prisma, event, athleteId);
+      }
+    }
 
     const created = await this.prisma.$transaction(
       sources.map((event) =>
         this.prisma.event.create({
-          data: copyOf(event, offsetDays),
-          select: { eventId: true },
+          data: copyOf(event, offsetDays, athleteId),
+          select: {
+            eventId: true,
+            startDate: true,
+            training: { select: { eventTrainingId: true } },
+          },
         }),
       ),
     );
+
+    for (const [index, { eventId, startDate, training }] of created.entries()) {
+      if (athleteId && training && isForAnother(sources[index])) {
+        await this.eventService.computeAndApplyPlannedTrainingLoad(
+          eventId,
+          athleteId,
+          training.eventTrainingId,
+          startDate > startOfDay(new Date()),
+        );
+      }
+    }
 
     const copies = await this.reload(created.map(({ eventId }) => eventId));
     this.afterChange(copies);

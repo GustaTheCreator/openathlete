@@ -1,6 +1,6 @@
 # Context
 
-Updated: 2026-12-04
+Updated: 2026-12-27
 
 ## Cycling computer integrations
 
@@ -63,6 +63,10 @@ The server receipt and the curated Obsidian project note own the current install
 The responsive statistics benchmark kept all 90 per-run width assertions across two devices and reduced mean wall time from 53.5 to 18.7 seconds (two runs per version in reverse order, same 1.7.2 images). Four read-only locale tests now share one test-owned fixture and retain all route assertions. The full pipeline gain and delivery state must be verified from the current CI and server receipts, not inferred from these local measurements.
 
 The historical signup 500 has no retained internal exception and remains unattributed. A local 140-request signup stress run passed; future HTTP failures get an opaque correlation ID and safe route/status/code metadata. CI now fails on flaky retries. Do not describe the historical failure as fixed without a reproduction and regression proof.
+
+1.13.0 lets a coach copy a week or a session from one athlete and paste it on
+another one, the same week included. Created, copied and template sessions
+appear only on their athlete's cached calendar.
 
 ## Current delivery
 

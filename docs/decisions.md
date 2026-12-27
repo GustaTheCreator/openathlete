@@ -80,3 +80,5 @@
 2026-12-10 — Cached queries live 60 min and refresh on mount when older than 5 min; a different account signing in empties the query cache and local storage — returning to a screen renders at once, and an expired session must not leak data to the next account.
 
 2026-12-27 — A FIT or GPX sample without a sensor reading keeps its place in the stream (0 for heart rate, cadence and power; the last value for altitude), and TRIMP uses the average heart rate when more than a tenth of the readings are missing — dropping the whole series hid the heart rate chart after a single dropout, and storing it shortened shifted it in time.
+
+2026-12-27 — Copying plans takes an optional target `athleteId`, checked as a new event is; zone targets become the athlete's equivalent zones and the planned load is computed again, absolute watts, bpm and pace stay; moving and recorded activities never change athlete — a coach pasting onto another athlete wrote to the source athlete's calendar.

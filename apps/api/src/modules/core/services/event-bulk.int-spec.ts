@@ -1,4 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { UserRole } from '@openathlete/database';
@@ -197,5 +201,133 @@ describe('copying and moving planned events (PostgreSQL)', () => {
       });
       expect(training.messageThreadId).toBeNull();
     }
+  });
+
+  describe("onto another athlete's calendar", () => {
+    const COACH_ZONE_ID = 2202;
+
+    beforeEach(async () => {
+      // The coach's own Z1, the equivalent of the athlete's zone 2201
+      await prisma.trainingZone.create({
+        data: {
+          trainingZoneId: COACH_ZONE_ID,
+          name: 'Z1',
+          description: '',
+          index: 1,
+          type: 'HEARTRATE',
+          color: '#000',
+          athleteId: COACH_ATHLETE_ID,
+          values: { create: { min: 90, max: 120 } },
+        },
+      });
+      await prisma.workoutStepTarget.updateMany({
+        data: { targetType: 'ZONE', targetValue: 2201 },
+      });
+      await prisma.eventTraining.update({
+        where: { eventId: TRAINING_ID },
+        data: { estimatedLoad: 999 },
+      });
+    });
+
+    const read = (eventId: number) =>
+      prisma.event.findUniqueOrThrow({
+        where: { eventId },
+        include: {
+          training: {
+            include: {
+              workout: {
+                include: {
+                  steps: {
+                    include: {
+                      repeatBlock: {
+                        include: { childSteps: { include: { targets: true } } },
+                      },
+                    },
+                    orderBy: { orderIndex: 'asc' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+    const zoneOf = (event: Awaited<ReturnType<typeof read>>) =>
+      event.training?.workout?.steps[1].repeatBlock?.childSteps[0].targets[0]
+        .targetValue;
+
+    it('gives a copied week to that athlete, with their zones and load', async () => {
+      const before = await read(TRAINING_ID);
+      const copies = await bulk.duplicate(coach, {
+        eventIds: [TRAINING_ID, RACE_ID, NOTE_ID],
+        offsetDays: 0,
+        athleteId: COACH_ATHLETE_ID,
+      });
+
+      expect(copies.map((event) => event.athleteId)).toEqual(
+        Array(3).fill(COACH_ATHLETE_ID),
+      );
+      const copy = await read(
+        copies.find((event) => event.type === 'TRAINING')!.eventId,
+      );
+      expect(copy.startDate).toEqual(before.startDate);
+      expect(zoneOf(copy)).toBe(COACH_ZONE_ID);
+      expect(copy.training?.estimatedLoad).not.toBe(999);
+      expect(copy.training?.relatedActivityId).toBeNull();
+      expect(await read(TRAINING_ID)).toEqual(before);
+    });
+
+    it('gives a single copy to that athlete and tells their devices', async () => {
+      const planned = jest.spyOn(events, 'emitWorkoutPlannedChanged');
+      const before = await read(TRAINING_ID);
+      const { eventId } = await events.duplicateEventComplete(
+        coach,
+        TRAINING_ID,
+        {
+          startDate: new Date('2026-02-03T07:00:00Z'),
+          endDate: new Date('2026-02-03T08:00:00Z'),
+          athleteId: COACH_ATHLETE_ID,
+        },
+      );
+
+      const copy = await read(eventId);
+      expect(copy.athleteId).toBe(COACH_ATHLETE_ID);
+      expect(copy.startDate).toEqual(new Date('2026-02-03T07:00:00Z'));
+      expect(zoneOf(copy)).toBe(COACH_ZONE_ID);
+      expect(copy.training?.estimatedLoad).not.toBe(999);
+      expect(planned).toHaveBeenCalledWith(
+        eventId,
+        COACH_ATHLETE_ID,
+        copy.training?.workout?.workoutId,
+        copy.startDate,
+        'RUNNING',
+      );
+      expect(await read(TRAINING_ID)).toEqual(before);
+      planned.mockRestore();
+    });
+
+    it('writes nothing for an athlete the user may not plan for', async () => {
+      const count = await eventCount();
+      await expect(
+        bulk.duplicate(coach, {
+          eventIds: [NOTE_ID],
+          offsetDays: 0,
+          athleteId: 9999,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        events.duplicateEventComplete(coach, NOTE_ID, { athleteId: 9999 }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(await eventCount()).toBe(count);
+    });
+
+    it('never copies a recorded activity to someone who did not do it', async () => {
+      const count = await eventCount();
+      await expect(
+        events.duplicateEventComplete(coach, ACTIVITY_ID, {
+          athleteId: COACH_ATHLETE_ID,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(await eventCount()).toBe(count);
+    });
   });
 });

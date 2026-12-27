@@ -3,7 +3,9 @@ import { type Page, expect, test } from '@playwright/test';
 import {
   type TestUser,
   apiHeaders,
+  createAthlete,
   createCoachWithAthlete,
+  linkCoach,
 } from '../../support/api';
 import { signIn } from '../../support/browser';
 import { API_URL } from '../../support/env';
@@ -210,5 +212,83 @@ test('a coach writes in their general notebook, saved as they type', async ({
   await expect(
     page.getByRole('link', { name: 'https://video.example/warmup' }),
   ).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("a coach copies an athlete's week onto another athlete, and leaves the first as it was", async ({
+  page,
+  request,
+}) => {
+  const { coach, athleteId } = await createCoachWithAthlete(request);
+  const headers = apiHeaders(undefined, coach.accessToken);
+  await linkCoach(
+    request,
+    coach,
+    await createAthlete(request, { firstName: 'Second' }),
+  );
+  const coached = await request.get(`${API_URL}/athlete/coached`, { headers });
+  const second = ((await coached.json()) as { athleteId: number }[]).find(
+    (athlete) => athlete.athleteId !== athleteId,
+  )!.athleteId;
+  // Wednesday of next week, mid-day in the browser's time zone
+  const today = new Date(
+    new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }),
+  );
+  const start = new Date(
+    Date.UTC(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() - ((today.getDay() + 6) % 7) + 9,
+      16,
+    ),
+  );
+  const planned = await request.post(`${API_URL}/event`, {
+    headers,
+    data: {
+      type: 'TRAINING',
+      athleteId,
+      name: 'Shared tempo',
+      sport: 'CYCLING',
+      description: '',
+      startDate: start.toISOString(),
+      endDate: new Date(start.getTime() + 60 * 60 * 1000).toISOString(),
+    },
+  });
+  expect(planned.status(), await planned.text()).toBe(201);
+  await signInAsCoach(page, coach);
+  const problems = trackPageProblems(page);
+
+  await page.goto(`/dashboard/calendar/${athleteId}?view=week`);
+  await page.getByRole('button', { name: 'Next week' }).click();
+  const cards = page.locator('.calendar-event', { hasText: 'Shared tempo' });
+  await expect(cards).toBeVisible();
+  await page.locator('[data-week-actions]').click();
+  await page.getByRole('menuitem', { name: 'Copy the week' }).click();
+
+  // To the other athlete inside the app: a reload would empty the clipboard
+  await page.locator('a[href="/dashboard/coach"]').first().click();
+  await page
+    .locator('[data-coach-table] tr', { hasText: 'Second Athlete' })
+    .getByTitle('View calendar')
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/calendar/${second}$`));
+  await page.getByRole('tab', { name: 'Week', exact: true }).click();
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await expect(cards).toHaveCount(0);
+  // The same week, on another athlete
+  await page.locator('[data-week-actions]').click();
+  await page.getByRole('menuitem', { name: 'Paste the week here' }).click();
+  await expect(page.getByText('Items pasted: 1')).toBeVisible();
+  await expect(cards).toHaveCount(1);
+
+  for (const id of [athleteId, second]) {
+    const events = await request.get(
+      `${API_URL}/event?coach=true&athleteId=${id}`,
+      { headers },
+    );
+    expect(await events.json()).toMatchObject([
+      { name: 'Shared tempo', athleteId: id, startDate: start.toISOString() },
+    ]);
+  }
   expect(problems).toEqual([]);
 });
