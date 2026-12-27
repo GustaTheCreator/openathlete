@@ -78,6 +78,15 @@ function trimpAt(
 }
 
 /**
+ * Whether heart rate was read (above 0) on at least nine samples in ten. Below
+ * that, a TRIMP summed over the readings leaves out much of the session.
+ */
+export function hasSteadyHeartrate(heartrate: number[]): boolean {
+  const read = heartrate.filter((hr) => hr > 0).length;
+  return read > 0 && read / heartrate.length >= 0.9;
+}
+
+/**
  * TRIMP integrated over a second-by-second heart rate stream.
  */
 export function calculateTrimpFromStream(

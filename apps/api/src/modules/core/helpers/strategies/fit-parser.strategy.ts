@@ -11,6 +11,7 @@ import {
 } from '../activity-parser.interface';
 import {
   calculateDistance,
+  fillGaps,
   toFitTimestamp,
   toNumber,
 } from '../activity-parser.utils';
@@ -107,11 +108,11 @@ export class FitParserStrategy implements ActivityParser {
     const result: ActivityStream = {};
     const time: number[] = [];
     const latlng: number[][] = [];
-    const altitude: number[] = [];
-    const heartrate: number[] = [];
-    const cadence: number[] = [];
-    const watts: number[] = [];
-    const distance: number[] = [];
+    const altitude: (number | null)[] = [];
+    const heartrate: (number | null)[] = [];
+    const cadence: (number | null)[] = [];
+    const watts: (number | null)[] = [];
+    const distance: (number | null)[] = [];
     const temp: number[] = [];
 
     let previousLat: number | null = null;
@@ -192,25 +193,18 @@ export class FitParserStrategy implements ActivityParser {
       if (dist !== null) {
         distance.push(dist);
         cumulativeDistance = dist;
-      } else if (distance.length) {
-        distance.push(cumulativeDistance);
+      } else {
+        // Nothing to carry on from before the first distance
+        distance.push(distance.at(-1) == null ? null : cumulativeDistance);
       }
 
-      if (alt !== null) {
-        altitude.push(alt);
-      }
+      altitude.push(alt);
 
-      if (hr !== null) {
-        heartrate.push(hr);
-      }
+      heartrate.push(hr);
 
-      if (cad !== null) {
-        cadence.push(cad);
-      }
+      cadence.push(cad);
 
-      if (power !== null) {
-        watts.push(power);
-      }
+      watts.push(power);
 
       if (
         typeof record.temperature === 'number' &&
@@ -226,20 +220,17 @@ export class FitParserStrategy implements ActivityParser {
     if (latlng.some(isValidGpsPoint)) {
       result.latlng = latlng;
     }
-    if (altitude.length) {
-      result.altitude = altitude;
-    }
-    if (heartrate.length) {
-      result.heartrate = heartrate;
-    }
-    if (cadence.length) {
-      result.cadence = cadence;
-    }
-    if (watts.length) {
-      result.watts = watts;
-    }
-    if (distance.length) {
-      result.distance = distance;
+    // A sample without a reading keeps its place, so every series stays aligned
+    // with time. 0 is how the app marks a sensor that did not read.
+    const channels = {
+      altitude: fillGaps(altitude),
+      heartrate: fillGaps(heartrate, 0),
+      cadence: fillGaps(cadence, 0),
+      watts: fillGaps(watts, 0),
+      distance: fillGaps(distance),
+    };
+    for (const [key, values] of Object.entries(channels)) {
+      if (values) result[key as keyof typeof channels] = values;
     }
     // Only a complete series: a shorter one could not be aligned with time.
     if (temp.length && temp.length === time.length) {

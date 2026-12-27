@@ -30,8 +30,16 @@ const sdk = process.getBuiltinModule('module').createRequire(__filename)(
   '@garmin/fitsdk',
 );
 
-/** Three one-second records; `withoutPosition` lists records with no GPS fix. */
-function fitFile(withoutPosition: number[]) {
+/**
+ * Three one-second records; `withoutPosition` lists records with no GPS fix
+ * and `sensors` replaces the readings of each record.
+ */
+function fitFile(
+  withoutPosition: number[],
+  sensors: Record<string, number>[] = [0, 1, 2].map((i) => ({
+    heartRate: 120 + i,
+  })),
+) {
   const encoder = new sdk.Encoder();
   const start =
     (Date.parse('2020-01-02T09:00:00Z') - Date.UTC(1989, 11, 31)) / 1000;
@@ -44,7 +52,7 @@ function fitFile(withoutPosition: number[]) {
   for (let i = 0; i < 3; i++)
     encoder.onMesg(20, {
       timestamp: start + i,
-      heartRate: 120 + i,
+      ...sensors[i],
       ...(withoutPosition.includes(i)
         ? {}
         : { positionLat: 1000000 + i * 100, positionLong: 2000000 + i * 100 }),
@@ -74,5 +82,35 @@ describe('FitParserStrategy GPS', () => {
     const { stream } = await new FitParserStrategy().parse(fitFile([0, 1, 2]));
     expect(stream.latlng).toBeUndefined();
     expect(stream.time).toHaveLength(3);
+  });
+});
+
+describe('FitParserStrategy sensor gaps', () => {
+  it('keeps every series aligned with time when readings are missing', async () => {
+    const { stream } = await new FitParserStrategy().parse(
+      fitFile(
+        [0, 1, 2],
+        [
+          { heartRate: 120, power: 200 },
+          { altitude: 100, cadence: 80, distance: 5 },
+          { heartRate: 122, distance: 9 },
+        ],
+      ),
+    );
+    expect(stream).toEqual({
+      time: [0, 1, 2],
+      heartrate: [120, 0, 122],
+      watts: [200, 0, 0],
+      cadence: [0, 80, 0],
+      altitude: [100, 100, 100],
+      distance: [5, 5, 9],
+    });
+  });
+
+  it('leaves out a sensor the file never read', async () => {
+    const { stream } = await new FitParserStrategy().parse(
+      fitFile([0, 1, 2], [{}, {}, {}]),
+    );
+    expect(stream).toEqual({ time: [0, 1, 2] });
   });
 });

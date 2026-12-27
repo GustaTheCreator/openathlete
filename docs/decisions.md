@@ -78,3 +78,5 @@
 2026-12-09 — The calendar list (GET /event) omits activity records; only the single-event read returns them — records were 95% of the list payload (429 of 452 KB for 48 activities).
 
 2026-12-10 — Cached queries live 60 min and refresh on mount when older than 5 min; a different account signing in empties the query cache and local storage — returning to a screen renders at once, and an expired session must not leak data to the next account.
+
+2026-12-27 — A FIT or GPX sample without a sensor reading keeps its place in the stream (0 for heart rate, cadence and power; the last value for altitude), and TRIMP uses the average heart rate when more than a tenth of the readings are missing — dropping the whole series hid the heart rate chart after a single dropout, and storing it shortened shifted it in time.

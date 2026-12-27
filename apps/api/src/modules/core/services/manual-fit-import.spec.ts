@@ -241,12 +241,13 @@ describe('Manual FIT parsing', () => {
     const withoutRpe = await parse(fixture());
     expect(withoutRpe.activity.rpe).toBeNull();
   });
-  test('omits incomplete channels rather than shifting their timestamps', async () => {
+  test('keeps a sensor with gaps, in place, and out of the lap averages', async () => {
     const result = await parse(fixture({ partial: true }));
     const stream = uncompressActivityStream(result.details.stream);
-    expect(stream.heartrate).toBeUndefined();
+    expect(stream.heartrate).toEqual([120, 0, 122]);
     expect(stream.watts).toEqual([200, 201, 202]);
-    expect(result.warnings).toContain('FIT_INCOMPLETE_CHANNELS');
+    expect(result.details.segments[0].averageHeartrate).toBe(120);
+    expect(result.warnings).not.toContain('FIT_INCOMPLETE_CHANNELS');
   });
   test('rejects corrupted files, planned workouts and multisession files', async () => {
     const broken = fixture();

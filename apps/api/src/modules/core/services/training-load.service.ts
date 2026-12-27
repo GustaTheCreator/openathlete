@@ -43,6 +43,7 @@ import {
   estimatePlannedSessionTrimp,
   getHeartRateProfile,
   getUtcWeekStart,
+  hasSteadyHeartrate,
   startOfUtcDay,
   toUtcDateKey,
 } from '../helpers/training-load';
@@ -473,10 +474,16 @@ export class TrainingLoadService {
           : null;
 
         let trimp;
-        if (stream?.heartrate?.length && stream.time?.length) {
+        const hasAverage = !!activity.averageHeartrate && !!activity.movingTime;
+        if (
+          stream?.heartrate?.length &&
+          stream.time?.length &&
+          (hasSteadyHeartrate(stream.heartrate) || !hasAverage)
+        ) {
           trimp = calculateTrimpFromStream(stream, hrMax, hrRest, gender);
         } else if (activity.averageHeartrate && activity.movingTime) {
-          // No HR stream (manual entry, import without streams)
+          // No HR stream (manual entry, import without streams), or one with
+          // long dropouts
           trimp = calculateTrimpFromAverage(
             activity.averageHeartrate,
             activity.movingTime,

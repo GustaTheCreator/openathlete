@@ -121,3 +121,18 @@ export function getFromExtensions(
 
   return null;
 }
+
+/**
+ * One value per sample, or nothing when the sensor never read. A gap takes
+ * `missing`, or without it the last value (the first one for leading gaps).
+ */
+export function fillGaps(
+  values: (number | null)[],
+  missing?: number,
+): number[] | undefined {
+  let last = values.find((value) => value !== null);
+  if (last === undefined || last === null) return undefined;
+  return values.map((value) =>
+    value === null ? (missing ?? last!) : (last = value),
+  );
+}

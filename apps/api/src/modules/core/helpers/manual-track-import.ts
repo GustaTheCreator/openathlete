@@ -1,4 +1,4 @@
-import { calculateDistance } from './activity-parser.utils';
+import { calculateDistance, fillGaps } from './activity-parser.utils';
 
 /**
  * Rules shared by the formats that record a track point by point (GPX, TCX),
@@ -28,11 +28,7 @@ export function alignChannel(values: (number | null)[]) {
   if (!present) return { values: undefined, incomplete: false };
   if (present / values.length < MIN_CHANNEL_COVERAGE)
     return { values: undefined, incomplete: true };
-  let last = values.find((value) => value !== null)!;
-  return {
-    values: values.map((value) => (value === null ? last : (last = value))),
-    incomplete: false,
-  };
+  return { values: fillGaps(values), incomplete: false };
 }
 
 /** Climbing with a small hysteresis, so GPS altitude noise is not counted. */
