@@ -48,6 +48,7 @@ import { EventTemplateFolderService } from './services/event-template-folder.ser
 import { EventTemplateService } from './services/event-template.service';
 import { InjuryService } from './services/injury.service';
 import { ManualActivityService } from './services/manual-activity.service';
+import { ManualFileParserService } from './services/manual-file-parser.service';
 import { ManualFitImportService } from './services/manual-fit-import.service';
 import { MetricService } from './services/metric.service';
 import { ActivityPipelineService } from './services/pipeline/activity-pipeline.service';
@@ -101,6 +102,7 @@ import { WeatherService } from './services/weather/weather.service';
     StrengthSessionService,
     EventService,
     ActivityDuplicateService,
+    ManualFileParserService,
     ManualFitImportService,
     WorkoutService,
     EventTemplateService,

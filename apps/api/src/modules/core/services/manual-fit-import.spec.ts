@@ -19,8 +19,10 @@ import {
   MAX_MANUAL_FIT_BYTES,
   prepareManualFit,
 } from '../helpers/manual-fit-import';
+import { prepareManualFile } from '../helpers/prepare-manual-file';
 import { FitParserStrategy } from '../helpers/strategies/fit-parser.strategy';
 import { ActivityDuplicateService } from './activity-duplicate.service';
+import { ManualFileParserService } from './manual-file-parser.service';
 import { ManualFitImportService } from './manual-fit-import.service';
 
 jest.mock('@garmin/fitsdk', () => {
@@ -156,6 +158,7 @@ function setup() {
       db as unknown as PrismaService,
       queue as unknown as QueueService,
       duplicates as unknown as ActivityDuplicateService,
+      { parse: prepareManualFile } as unknown as ManualFileParserService,
       emitter as unknown as EventEmitter2,
     ),
   };

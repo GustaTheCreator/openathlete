@@ -1,6 +1,3 @@
-import { parseGPXWithCustomParser } from '@we-gold/gpxjs';
-import { DOMParser } from 'xmldom-qsa';
-
 import { ActivityStream } from '@openathlete/shared';
 
 import {
@@ -14,36 +11,7 @@ import {
   toNumber,
   toTimestamp,
 } from '../activity-parser.utils';
-
-type ParsedGpxPoint = {
-  latitude?: number | string;
-  longitude?: number | string;
-  lat?: number | string;
-  lon?: number | string;
-  elevation?: number | string;
-  ele?: number | string;
-  altitude?: number | string;
-  time?: Date | string | number;
-  hr?: number | string;
-  cadence?: number | string;
-  power?: number | string;
-  extensions?: Record<string, unknown>;
-};
-
-type ParsedGpxSegment = {
-  points?: ParsedGpxPoint[];
-};
-
-type ParsedGpxTrack = {
-  points?: ParsedGpxPoint[];
-  segments?: ParsedGpxSegment[];
-};
-
-type ParsedGpx = {
-  tracks?: ParsedGpxTrack[];
-  routes?: ParsedGpxTrack[];
-  points?: ParsedGpxPoint[];
-};
+import { readGpx } from '../read-gpx';
 
 export class GpxParserStrategy implements ActivityParser {
   private readonly supportedMimeTypes = [
@@ -62,18 +30,8 @@ export class GpxParserStrategy implements ActivityParser {
 
   async parse(fileBuffer: ArrayBuffer): Promise<ActivityParseResult> {
     const xml = Buffer.from(fileBuffer).toString('utf-8');
-    const [parsedFile, error] = parseGPXWithCustomParser(xml, (text) => {
-      return new DOMParser().parseFromString(text, 'text/xml');
-    });
-
-    if (error || !parsedFile) {
-      throw error || new Error('Unable to parse GPX file');
-    }
-
-    const parsedGpx = parsedFile as ParsedGpx;
-    const track = parsedGpx.tracks?.[0] ?? parsedGpx.routes?.[0] ?? null;
-    const segment = track?.segments?.[0];
-    const points = segment?.points ?? track?.points ?? parsedGpx.points ?? [];
+    const { tracks, routes } = readGpx(xml);
+    const points = (tracks[0] ?? routes[0])?.points ?? [];
 
     if (!points.length) {
       return { stream: {} };
@@ -93,8 +51,8 @@ export class GpxParserStrategy implements ActivityParser {
     let cumulativeDistance = 0;
 
     for (const point of points) {
-      const lat = toNumber(point.latitude ?? point.lat);
-      const lon = toNumber(point.longitude ?? point.lon);
+      const lat = toNumber(point.latitude);
+      const lon = toNumber(point.longitude);
       const timestamp = toTimestamp(point.time);
 
       if (startTimestamp !== null && timestamp !== null) {
@@ -123,22 +81,23 @@ export class GpxParserStrategy implements ActivityParser {
         distance.push(distance[distance.length - 1]);
       }
 
-      const alt = toNumber(point.elevation ?? point.ele ?? point.altitude);
+      const alt = toNumber(point.elevation);
       altitude.push(alt);
 
-      const hr =
-        getFromExtensions(point.extensions, ['gpxtpx:hr', 'hr']) ??
-        toNumber(point.hr);
+      const hr = getFromExtensions(point.extensions, ['gpxtpx:hr', 'hr']);
       heartrate.push(hr);
 
-      const cad =
-        getFromExtensions(point.extensions, ['gpxtpx:cad', 'cad', 'cadence']) ??
-        toNumber(point.cadence);
+      const cad = getFromExtensions(point.extensions, [
+        'gpxtpx:cad',
+        'cad',
+        'cadence',
+      ]);
       cadence.push(cad);
 
-      const power =
-        getFromExtensions(point.extensions, ['power', 'gpxtpx:power']) ??
-        toNumber(point.power);
+      const power = getFromExtensions(point.extensions, [
+        'power',
+        'gpxtpx:power',
+      ]);
       watts.push(power);
     }
 

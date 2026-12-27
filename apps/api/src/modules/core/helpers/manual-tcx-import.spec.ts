@@ -320,6 +320,34 @@ describe('prepareManualTcx', () => {
     expectCode(() => prepareManualTcx(Buffer.from(untimed)), 'TCX_NO_TIME');
   });
 
+  it('leaves out track points without a time', () => {
+    const points: Point[] = run(0, 4);
+    delete points[2].at;
+    const stream = uncompressActivityStream(
+      prepareManualTcx(tcx([{ start: 0, points }])).details.stream,
+    );
+    expect(stream.time).toEqual([0, 10, 30]);
+  });
+
+  it('reads a file with a byte order mark and accented text', () => {
+    const plain = tcx([{ start: 0, points: run(0, 5) }]);
+    const marked = Buffer.from(
+      '\uFEFF' +
+        plain
+          .toString('utf-8')
+          .replace('</Id>', '</Id><Notes>Manhã à beira-mar</Notes>'),
+    );
+    expect(prepareManualTcx(marked)).toEqual(prepareManualTcx(plain));
+  });
+
+  it('refuses a truncated file', () => {
+    const file = tcx([{ start: 0, points: run(0, 20) }]);
+    expectCode(
+      () => prepareManualTcx(file.subarray(0, file.length / 2)),
+      'TCX_INVALID',
+    );
+  });
+
   it('refuses files that are not TCX, future activities and huge files', () => {
     expectCode(() => prepareManualTcx(Buffer.from('not xml <')), 'TCX_INVALID');
     expectCode(

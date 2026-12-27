@@ -82,3 +82,5 @@
 2026-12-27 — A FIT or GPX sample without a sensor reading keeps its place in the stream (0 for heart rate, cadence and power; the last value for altitude), and TRIMP uses the average heart rate when more than a tenth of the readings are missing — dropping the whole series hid the heart rate chart after a single dropout, and storing it shortened shifted it in time.
 
 2026-12-27 — Copying plans takes an optional target `athleteId`, checked as a new event is; zone targets become the athlete's equivalent zones and the planned load is computed again, absolute watts, bpm and pace stay; moving and recorded activities never change athlete — a coach pasting onto another athlete wrote to the source athlete's calendar.
+
+2026-12-27 — Manual FIT, GPX and TCX imports are parsed in a worker thread, not in a BullMQ job (`docs/plans/faster-file-imports.md`) — the athlete waits for the result and its refusals, so a job would change the API contract and the import screen; the work is bounded by the file limits, 30 s and 512 MB.
